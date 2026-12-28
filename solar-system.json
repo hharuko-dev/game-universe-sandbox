@@ -1,0 +1,406 @@
+{
+  "source": "Posisi dan kecepatan planet, Bulan, Pluto: JPL DE421 pada J2000 (1 Januari 2000), heliosentris, bidang ekliptika. Ceres dan komet: elemen orbit terbitan yang dimajukan ke J2000 tanpa gangguan planet.",
+  "units": {
+    "distance": "AU",
+    "mass": "solarMass",
+    "time": "julianYear"
+  },
+  "notes": {
+    "halley": "Elemen International Halley Watch 1986, T = 9,459 Februari 1986, dipindah dari ekuinoks 1950 ke 2000.",
+    "encke": "Bentuk dan arah orbit dari epoch 2025, T = 9 September 2000. Massa adalah perkiraan (kerapatan 600 kg/m3).",
+    "ceres": "Elemen epoch 2022.",
+    "moon": "satelliteOf: gravitasi pasangan Bumi-Bulan dihitung tanpa softening.",
+    "axes": "poleRaDec: arah kutub putar IAU (derajat, ekuator J2000), searah putaran. axialTiltDeg dipakai bila poleRaDec tidak ada.",
+    "satellites": "Elemen orbit rata-rata JPL SSD (epoch J2000) terhadap bidang Laplace atau ekuator planet. Gravitasi antarsatelit, planet, dan Matahari dihitung di satellites.js."
+  },
+  "bodies": [
+    {
+      "id": "sun",
+      "name": "Matahari",
+      "rotationHours": 609.12,
+      "axialTiltDeg": 7.25,
+      "cohesionPa": 0,
+      "massSolar": 1,
+      "radiusAu": 0.00465047,
+      "positionAu": [0, 0, 0],
+      "velocityAuPerYr": [0, 0, 0],
+      "poleRaDec": [286.13, 63.87]
+    },
+    {
+      "id": "mercury",
+      "name": "Merkurius",
+      "rotationHours": 1407.6,
+      "axialTiltDeg": 0.03,
+      "cohesionPa": 10000000.0,
+      "massSolar": 1.6601208e-07,
+      "radiusAu": 1.63064e-05,
+      "positionAu": [-0.1300936061, -0.4472876167, -0.02459832246],
+      "velocityAuPerYr": [7.80407601, -2.355128225, -0.9086923416],
+      "poleRaDec": [281.0103, 61.4155]
+    },
+    {
+      "id": "venus",
+      "atmosphere": {"source": "VIRA (Venus International Reference Atmosphere), lintang rendah", "profile": [[0, 64.8], [10, 37.7], [20, 20.4], [30, 10.2], [40, 4.4], [50, 1.59], [60, 0.469], [70, 0.0839], [80, 0.0119], [90, 0.00115], [100, 7.9e-05]]},
+      "name": "Venus",
+      "rotationHours": 5832.6,
+      "axialTiltDeg": 177.36,
+      "cohesionPa": 10000000.0,
+      "massSolar": 2.4478383e-06,
+      "radiusAu": 4.04538e-05,
+      "positionAu": [-0.7183022964, -0.03265430797, 0.04101418094],
+      "velocityAuPerYr": [0.2915124204, -7.412828631, -0.1181406648],
+      "poleRaDec": [92.76, -67.16]
+    },
+    {
+      "id": "earth",
+      "atmosphere": {"source": "US Standard Atmosphere 1976", "profile": [[0, 1.225], [10, 0.4135], [20, 0.0889], [30, 0.0184], [40, 0.004], [50, 0.00103], [60, 0.00031], [70, 8.28e-05], [80, 1.85e-05], [90, 3.42e-06], [100, 5.6e-07], [120, 2.22e-08]]},
+      "name": "Bumi",
+      "rotationHours": 23.9345,
+      "axialTiltDeg": 23.44,
+      "cohesionPa": 10000000.0,
+      "massSolar": 3.0034896e-06,
+      "radiusAu": 4.25876e-05,
+      "positionAu": [-0.177135099, 0.9672416868, -4.085679247e-06],
+      "velocityAuPerYr": [-6.285085057, -1.153745176, 3.833894879e-05],
+      "poleRaDec": [0, 90]
+    },
+    {
+      "id": "moon",
+      "name": "Bulan",
+      "rotationHours": 655.72,
+      "axialTiltDeg": 6.68,
+      "cohesionPa": 10000000.0,
+      "massSolar": 3.6943033e-08,
+      "radiusAu": 1.16138e-05,
+      "positionAu": [-0.1790843806, 0.9654035608, 0.0002383722932],
+      "velocityAuPerYr": [-6.149332415, -1.307945902, -0.002388943995],
+      "satelliteOf": "earth",
+      "tidallyLocked": true,
+      "poleRaDec": [269.9949, 66.5392]
+    },
+    {
+      "id": "mars",
+      "atmosphere": {"source": "Mars-GRAM 2005, musim panas utara", "profile": [[0, 0.0145], [10, 0.0061], [20, 0.0024], [30, 0.00079], [40, 0.000234], [50, 6.9e-05], [57.5, 2.64e-05]]},
+      "name": "Mars",
+      "rotationHours": 24.6229,
+      "axialTiltDeg": 25.19,
+      "cohesionPa": 10000000.0,
+      "massSolar": 3.2271561e-07,
+      "radiusAu": 2.26574e-05,
+      "positionAu": [1.390715922, -0.01341631858, -0.0344676608],
+      "velocityAuPerYr": [0.2452652016, 5.547142365, 0.110178306],
+      "poleRaDec": [317.681, 52.887]
+    },
+    {
+      "id": "ceres",
+      "name": "Ceres",
+      "rotationHours": 9.07417,
+      "axialTiltDeg": 4.0,
+      "cohesionPa": 1000000.0,
+      "massSolar": 4.7193084e-10,
+      "radiusAu": 3.13975e-06,
+      "positionAu": [-2.368578106, 0.8256662588, 0.4629650097],
+      "velocityAuPerYr": [-1.356418968, -3.85071093, 0.1287974311],
+      "poleRaDec": [291.418, 66.764]
+    },
+    {
+      "id": "jupiter",
+      "atmosphere": {"source": "NASA fact sheet, satu tinggi skala di atas 1 bar", "gas": true, "profile": [[0, 0.16], [270, 7.26e-06]]},
+      "name": "Jupiter",
+      "rotationHours": 9.925,
+      "axialTiltDeg": 3.13,
+      "cohesionPa": 0,
+      "massSolar": 0.00095479191,
+      "radiusAu": 0.000467326,
+      "positionAu": [4.001177169, 2.938576082, -0.1017856818],
+      "velocityAuPerYr": [-1.668576504, 2.353381005, 0.02760531463],
+      "poleRaDec": [268.0566, 64.4953]
+    },
+    {
+      "id": "saturn",
+      "atmosphere": {"source": "NASA fact sheet, satu tinggi skala di atas 1 bar", "gas": true, "profile": [[0, 0.19], [595.0, 8.63e-06]]},
+      "name": "Saturnus",
+      "rotationHours": 10.656,
+      "axialTiltDeg": 26.73,
+      "cohesionPa": 0,
+      "massSolar": 0.00028588567,
+      "radiusAu": 0.000389257,
+      "positionAu": [6.406408864, 6.569989613, -0.3690764648],
+      "velocityAuPerYr": [-1.567781521, 1.42093781, 0.0376016984],
+      "poleRaDec": [40.589, 83.537]
+    },
+    {
+      "id": "uranus",
+      "atmosphere": {"source": "NASA fact sheet, satu tinggi skala di atas 1 bar", "gas": true, "profile": [[0, 0.42], [277.0, 1.91e-05]]},
+      "name": "Uranus",
+      "rotationHours": 17.24,
+      "axialTiltDeg": 97.77,
+      "cohesionPa": 0,
+      "massSolar": 4.3662437e-05,
+      "radiusAu": 0.000169534,
+      "positionAu": [14.43185725, -13.73432055, -0.238139207],
+      "velocityAuPerYr": [0.9781778726, 0.9762022464, -0.009048270025],
+      "poleRaDec": [77.311, 15.175]
+    },
+    {
+      "id": "neptune",
+      "atmosphere": {"source": "NASA fact sheet, satu tinggi skala di atas 1 bar", "gas": true, "profile": [[0, 0.45], [197.0, 2.04e-05]]},
+      "name": "Neptunus",
+      "rotationHours": 16.11,
+      "axialTiltDeg": 28.32,
+      "cohesionPa": 0,
+      "massSolar": 5.1513897e-05,
+      "radiusAu": 0.000164588,
+      "positionAu": [16.81204871, -24.99176405, 0.1272256246],
+      "velocityAuPerYr": [0.9420800951, 0.6490128957, -0.03503091848],
+      "poleRaDec": [299.36, 43.46]
+    },
+    {
+      "id": "pluto",
+      "atmosphere": {"source": "Perkiraan dari tekanan 1,2 Pa dan suhu 40-90 K", "profile": [[0, 8e-05], [500, 3.63e-09]]},
+      "name": "Pluto",
+      "rotationHours": 153.29,
+      "axialTiltDeg": 122.5,
+      "cohesionPa": 1000000.0,
+      "massSolar": 6.5525e-09,
+      "radiusAu": 7.94329e-06,
+      "positionAu": [-9.875353284, -27.95880191, 5.850446038],
+      "velocityAuPerYr": [1.106251146, -0.561676525, -0.2601325787],
+      "poleRaDec": [132.993, -6.163]
+    },
+    {
+      "id": "halley",
+      "name": "Komet Halley",
+      "rotationHours": 52.8,
+      "axialTiltDeg": 0,
+      "cohesionPa": 100,
+      "massSolar": 1.1064117e-16,
+      "radiusAu": 3.67652e-08,
+      "positionAu": [-17.39142584, 17.00159668, -7.58469782],
+      "velocityAuPerYr": [-0.440485009, 0.8003768489, -0.2533845918],
+      "look": "comet"
+    },
+    {
+      "id": "encke",
+      "name": "Komet Encke",
+      "rotationHours": 11.083,
+      "axialTiltDeg": 0,
+      "cohesionPa": 100,
+      "massSolar": 1.8136469e-17,
+      "radiusAu": 1.62435e-08,
+      "positionAu": [3.089680145, 0.02231177709, 0.2756492118],
+      "velocityAuPerYr": [-2.281264387, 1.561297873, 0.08099409222],
+      "look": "comet"
+    }
+  ],
+  "satellites": [
+    {
+      "id": "phobos",
+      "name": "Phobos",
+      "satelliteOf": "mars",
+      "massSolar": 5.36056e-15,
+      "radiusAu": 7.40652e-08,
+      "orbit": {
+        "aAu": 6.2668004e-05,
+        "e": 0.015,
+        "incDeg": 1.1,
+        "nodeDeg": 169.2,
+        "periDeg": 216.3,
+        "meanAnomalyDeg": 189.7,
+        "poleRaDec": [317.7, 52.9]
+      }
+    },
+    {
+      "id": "deimos",
+      "name": "Deimos",
+      "satelliteOf": "mars",
+      "massSolar": 7.42402e-16,
+      "radiusAu": 4.14444e-08,
+      "orbit": {
+        "aAu": 0.00015680036,
+        "e": 0,
+        "incDeg": 1.8,
+        "nodeDeg": 54.3,
+        "periDeg": 0,
+        "meanAnomalyDeg": 205,
+        "poleRaDec": [316.6, 53.5]
+      }
+    },
+    {
+      "id": "io",
+      "name": "Io",
+      "satelliteOf": "jupiter",
+      "massSolar": 4.49198e-08,
+      "radiusAu": 1.2176e-05,
+      "orbit": {
+        "aAu": 0.0028195588,
+        "e": 0.004,
+        "incDeg": 0,
+        "nodeDeg": 0,
+        "periDeg": 49.1,
+        "meanAnomalyDeg": 330.9,
+        "poleRaDec": [268.1, 64.5]
+      }
+    },
+    {
+      "id": "europa",
+      "name": "Europa",
+      "satelliteOf": "jupiter",
+      "massSolar": 2.41389e-08,
+      "radiusAu": 1.04333e-05,
+      "orbit": {
+        "aAu": 0.0044860264,
+        "e": 0.009,
+        "incDeg": 0.5,
+        "nodeDeg": 184,
+        "periDeg": 45,
+        "meanAnomalyDeg": 345.4,
+        "poleRaDec": [268.1, 64.5]
+      }
+    },
+    {
+      "id": "ganymede",
+      "name": "Ganymede",
+      "satelliteOf": "jupiter",
+      "massSolar": 7.45269e-08,
+      "radiusAu": 1.75885e-05,
+      "orbit": {
+        "aAu": 0.0071551821,
+        "e": 0.001,
+        "incDeg": 0.2,
+        "nodeDeg": 58.5,
+        "periDeg": 198.3,
+        "meanAnomalyDeg": 324.8,
+        "poleRaDec": [268.2, 64.6]
+      }
+    },
+    {
+      "id": "callisto",
+      "name": "Callisto",
+      "satelliteOf": "jupiter",
+      "massSolar": 5.41086e-08,
+      "radiusAu": 1.61119e-05,
+      "orbit": {
+        "aAu": 0.012585072,
+        "e": 0.007,
+        "incDeg": 0.3,
+        "nodeDeg": 309.1,
+        "periDeg": 43.8,
+        "meanAnomalyDeg": 87.4,
+        "poleRaDec": [268.7, 64.8]
+      }
+    },
+    {
+      "id": "enceladus",
+      "name": "Enceladus",
+      "satelliteOf": "saturn",
+      "massSolar": 5.43248e-11,
+      "radiusAu": 1.68518e-06,
+      "orbit": {
+        "aAu": 0.0015936056,
+        "e": 0.005,
+        "incDeg": 0,
+        "nodeDeg": 0,
+        "periDeg": 119.5,
+        "meanAnomalyDeg": 57,
+        "poleRaDec": [40.6, 83.5]
+      }
+    },
+    {
+      "id": "rhea",
+      "name": "Rhea",
+      "satelliteOf": "saturn",
+      "massSolar": 1.15997e-09,
+      "radiusAu": 5.10368e-06,
+      "orbit": {
+        "aAu": 0.0035241143,
+        "e": 0.001,
+        "incDeg": 0.3,
+        "nodeDeg": 133.7,
+        "periDeg": 44.3,
+        "meanAnomalyDeg": 31.5,
+        "poleRaDec": [40.6, 83.5]
+      }
+    },
+    {
+      "id": "titan",
+      "name": "Titan",
+      "satelliteOf": "saturn",
+      "massSolar": 6.7652e-08,
+      "radiusAu": 1.72108e-05,
+      "orbit": {
+        "aAu": 0.008167897,
+        "e": 0.029,
+        "incDeg": 0.3,
+        "nodeDeg": 78.6,
+        "periDeg": 78.3,
+        "meanAnomalyDeg": 11.7,
+        "poleRaDec": [36.4, 84.0]
+      }
+    },
+    {
+      "id": "titania",
+      "name": "Titania",
+      "satelliteOf": "uranus",
+      "massSolar": 1.70991e-09,
+      "radiusAu": 5.27347e-06,
+      "orbit": {
+        "aAu": 0.002916472,
+        "e": 0.002,
+        "incDeg": 0.1,
+        "nodeDeg": 29.5,
+        "periDeg": 184,
+        "meanAnomalyDeg": 68.1,
+        "poleRaDec": [77.311, 15.175]
+      }
+    },
+    {
+      "id": "oberon",
+      "name": "Oberon",
+      "satelliteOf": "uranus",
+      "massSolar": 1.54696e-09,
+      "radiusAu": 5.08964e-06,
+      "orbit": {
+        "aAu": 0.0039005301,
+        "e": 0.002,
+        "incDeg": 0.1,
+        "nodeDeg": 76.8,
+        "periDeg": 132.2,
+        "meanAnomalyDeg": 143.6,
+        "poleRaDec": [77.311, 15.175]
+      }
+    },
+    {
+      "id": "triton",
+      "name": "Triton",
+      "satelliteOf": "neptune",
+      "massSolar": 1.07573e-08,
+      "radiusAu": 9.04157e-06,
+      "orbit": {
+        "aAu": 0.0023716915,
+        "e": 0,
+        "incDeg": 157.3,
+        "nodeDeg": 177.7,
+        "periDeg": 0,
+        "meanAnomalyDeg": 63,
+        "poleRaDec": [299.36, 43.46]
+      }
+    },
+    {
+      "id": "charon",
+      "name": "Charon",
+      "satelliteOf": "pluto",
+      "massSolar": 7.97622e-10,
+      "radiusAu": 4.05086e-06,
+      "orbit": {
+        "aAu": 0.00013101791,
+        "e": 0,
+        "incDeg": 0,
+        "nodeDeg": 0,
+        "periDeg": 0,
+        "meanAnomalyDeg": 304.1,
+        "poleRaDec": [132.993, -6.163]
+      }
+    }
+  ]
+}

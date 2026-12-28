@@ -1,0 +1,25 @@
+# Rahasia
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+secrets.*
+
+# Dependensi dan hasil build
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+
+# Log, editor, sistem operasi
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

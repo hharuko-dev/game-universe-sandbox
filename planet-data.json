@@ -1,0 +1,80 @@
+{
+  "source": "SEMENTARA, bukan data dari Arrel. JPL SSD: Approximate Positions of the Planets (J2000, bidang ekliptika), GM DE440, radius rata-rata planet.",
+  "units": {
+    "distance": "AU",
+    "mass": "solarMass",
+    "time": "julianYear"
+  },
+  "bodies": [
+    {
+      "id": "sun",
+      "name": "Matahari",
+      "rotationHours": 609.12,
+      "axialTiltDeg": 7.25,
+      "cohesionPa": 0,
+      "massSolar": 1,
+      "radiusAu": 0.00465047,
+      "positionAu": [0, 0, 0],
+      "velocityAuPerYr": [0, 0, 0]
+    },
+    {
+      "id": "mercury",
+      "name": "Merkurius",
+      "rotationHours": 1407.6,
+      "axialTiltDeg": 0.03,
+      "cohesionPa": 1e7,
+      "massSolar": 1.6601208e-7,
+      "radiusAu": 0.0000163064,
+      "positionAu": [-0.1300886204, -0.4472923366, -0.02459881971],
+      "velocityAuPerYr": [7.804179408, -2.355137977, -0.9086994454]
+    },
+    {
+      "id": "venus",
+      "atmosphere": {"source": "VIRA (Venus International Reference Atmosphere), lintang rendah", "profile": [[0, 64.8], [10, 37.7], [20, 20.4], [30, 10.2], [40, 4.4], [50, 1.59], [60, 0.469], [70, 0.0839], [80, 0.0119], [90, 0.00115], [100, 7.9e-05]]},
+      "name": "Venus",
+      "rotationHours": 5832.6,
+      "axialTiltDeg": 177.36,
+      "cohesionPa": 1e7,
+      "massSolar": 0.0000024478383,
+      "radiusAu": 0.0000404538,
+      "positionAu": [-0.7183163556, -0.03270666164, 0.04101562435],
+      "velocityAuPerYr": [0.2917779929, -7.412833565, -0.1181482127]
+    },
+    {
+      "id": "earth",
+      "atmosphere": {"source": "US Standard Atmosphere 1976", "profile": [[0, 1.225], [10, 0.4135], [20, 0.0889], [30, 0.0184], [40, 0.004], [50, 0.00103], [60, 0.00031], [70, 8.28e-05], [80, 1.85e-05], [90, 3.42e-06], [100, 5.6e-07], [120, 2.22e-08]]},
+      "name": "Bumi",
+      "rotationHours": 23.9345,
+      "axialTiltDeg": 23.44,
+      "cohesionPa": 1e7,
+      "massSolar": 0.0000030034896,
+      "radiusAu": 0.0000425876,
+      "positionAu": [-0.1771712491, 0.967214485, -2.58449294e-7],
+      "velocityAuPerYr": [-6.283566735, -1.155767535, 3.088325373e-7]
+    },
+    {
+      "id": "mars",
+      "atmosphere": {"source": "Mars-GRAM 2005, musim panas utara", "profile": [[0, 0.0145], [10, 0.0061], [20, 0.0024], [30, 0.00079], [40, 0.000234], [50, 6.9e-05], [57.5, 2.64e-05]]},
+      "name": "Mars",
+      "rotationHours": 24.6229,
+      "axialTiltDeg": 25.19,
+      "cohesionPa": 1e7,
+      "massSolar": 3.2271561e-7,
+      "radiusAu": 0.0000226574,
+      "positionAu": [1.390667748, -0.01339106416, -0.03446125922],
+      "velocityAuPerYr": [0.2456687957, 5.547456286, 0.1101700273]
+    },
+    {
+      "id": "jupiter",
+      "atmosphere": {"source": "NASA fact sheet, satu tinggi skala di atas 1 bar", "gas": true, "profile": [[0, 0.16], [270, 7.26e-06]]},
+      "name": "Jupiter",
+      "rotationHours": 9.925,
+      "axialTiltDeg": 3.13,
+      "cohesionPa": 0,
+      "massSolar": 0.00095479191,
+      "radiusAu": 0.000467326,
+      "positionAu": [3.99832094, 2.945710911, -0.1017178146],
+      "velocityAuPerYr": [-1.669974544, 2.350715664, 0.02766134598]
+    }
+  ]
+}

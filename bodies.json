@@ -1,0 +1,33 @@
+{
+ "note": "Komposisi: perkiraan dari model interior terbitan, dibulatkan. pressure dalam bar, internal dalam W/m2. tau disetel supaya suhu rata-rata model sama dengan suhu di facts.json; benda tanpa atmosfer tidak disetel.",
+ "bodies": {
+  "sun": {"matter": {"H": 0.7346, "He": 0.2485, "Fe": 0.0018, "Si": 0.0035, "H2O": 0.0116}},
+  "bh1-star": {"matter": {"H": 0.74, "He": 0.25, "Fe": 0.001, "Si": 0.002, "H2O": 0.007}},
+  "mercury": {"matter": {"Fe": 0.7, "Si": 0.3}, "climate": {"albedo": 0.07}},
+  "venus": {"matter": {"Fe": 0.31, "Si": 0.69, "H2O": 2e-9}, "climate": {"albedo": 0.76, "tau": 141.4, "pressure": 92, "veil": true}},
+  "earth": {"matter": {"Fe": 0.325, "Si": 0.67477, "H2O": 0.00023}, "climate": {"albedo": 0.299, "tau": 0.47, "pressure": 1.013, "kind": "sea"}},
+  "moon": {"matter": {"Fe": 0.02, "Si": 0.98}, "climate": {"albedo": 0.11}},
+  "mars": {"matter": {"Fe": 0.24, "Si": 0.759994, "H2O": 0.000006}, "climate": {"albedo": 0.25, "tau": 0.081, "pressure": 0.0063, "frost": "co2", "kind": "rock"}},
+  "ceres": {"matter": {"Si": 0.75, "H2O": 0.25}, "climate": {"albedo": 0.04, "kind": "icy"}},
+  "jupiter": {"matter": {"H": 0.7, "He": 0.24, "Fe": 0.01, "Si": 0.02, "H2O": 0.03}, "climate": {"albedo": 0.503, "tau": 2.56, "internal": 7.5, "kind": "gas"}},
+  "saturn": {"matter": {"H": 0.57, "He": 0.2, "Fe": 0.03, "Si": 0.07, "H2O": 0.13}, "climate": {"albedo": 0.342, "tau": 4, "internal": 2, "kind": "gas"}},
+  "uranus": {"matter": {"H": 0.09, "He": 0.04, "Fe": 0.08, "Si": 0.17, "H2O": 0.62}, "climate": {"albedo": 0.3, "tau": 2.75, "internal": 0.04, "kind": "gas"}},
+  "neptune": {"matter": {"H": 0.08, "He": 0.03, "Fe": 0.08, "Si": 0.17, "H2O": 0.64}, "climate": {"albedo": 0.29, "tau": 1.75, "internal": 0.43, "kind": "gas"}},
+  "pluto": {"matter": {"Fe": 0.1, "Si": 0.55, "H2O": 0.35}, "climate": {"albedo": 0.72, "tau": 0, "pressure": 1e-5, "kind": "icy"}},
+  "halley": {"matter": {"Si": 0.5, "H2O": 0.5}},
+  "encke": {"matter": {"Si": 0.5, "H2O": 0.5}},
+  "phobos": {"matter": {"Fe": 0.05, "Si": 0.95}, "climate": {"albedo": 0.03}},
+  "deimos": {"matter": {"Fe": 0.05, "Si": 0.95}, "climate": {"albedo": 0.03}},
+  "io": {"matter": {"Fe": 0.17, "Si": 0.83}, "climate": {"albedo": 0.63, "internal": 2.2}},
+  "europa": {"matter": {"Fe": 0.18, "Si": 0.75, "H2O": 0.07}, "climate": {"albedo": 0.64, "kind": "icy"}},
+  "ganymede": {"matter": {"Fe": 0.15, "Si": 0.39, "H2O": 0.46}, "climate": {"albedo": 0.43, "kind": "icy"}},
+  "callisto": {"matter": {"Fe": 0.1, "Si": 0.4, "H2O": 0.5}, "climate": {"albedo": 0.22, "kind": "icy"}},
+  "enceladus": {"matter": {"Fe": 0.05, "Si": 0.55, "H2O": 0.4}, "climate": {"albedo": 0.81, "kind": "icy"}},
+  "rhea": {"matter": {"Fe": 0.02, "Si": 0.23, "H2O": 0.75}, "climate": {"albedo": 0.57, "kind": "icy"}},
+  "titan": {"matter": {"Fe": 0.05, "Si": 0.5, "H2O": 0.45}, "climate": {"albedo": 0.27, "tau": 0.851, "pressure": 1.45, "veil": true, "kind": "icy"}},
+  "titania": {"matter": {"Fe": 0.1, "Si": 0.5, "H2O": 0.4}, "climate": {"albedo": 0.17, "kind": "icy"}},
+  "oberon": {"matter": {"Fe": 0.1, "Si": 0.5, "H2O": 0.4}, "climate": {"albedo": 0.14, "kind": "icy"}},
+  "triton": {"matter": {"Fe": 0.15, "Si": 0.55, "H2O": 0.3}, "climate": {"albedo": 0.76, "tau": 0, "pressure": 1.4e-5, "kind": "icy"}},
+  "charon": {"matter": {"Fe": 0.05, "Si": 0.5, "H2O": 0.45}, "climate": {"albedo": 0.25, "kind": "icy"}}
+ }
+}

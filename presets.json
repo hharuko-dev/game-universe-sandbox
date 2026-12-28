@@ -1,0 +1,655 @@
+{
+ "units": {
+  "distance": "AU",
+  "mass": "solarMass",
+  "time": "julianYear"
+ },
+ "presets": [
+  {
+   "id": "solar",
+   "name": "Tata Surya",
+   "base": "solar-system.json",
+   "view": "mid",
+   "particles": {
+    "count": 800,
+    "mode": "physics"
+   }
+  },
+  {
+   "id": "binary",
+   "name": "Bintang Ganda",
+   "note": "Sistem contoh, bukan sistem nyata",
+   "bodies": [
+    {
+     "id": "star-a",
+     "name": "Bintang A",
+     "look": "star",
+     "color": "#ffd27a",
+     "rotationHours": 600,
+     "axialTiltDeg": 0,
+     "cohesionPa": 0,
+     "massSolar": 1,
+     "radiusAu": 0.00465,
+     "positionAu": [
+      -0.16875,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      -4.659734937,
+      0
+     ]
+    },
+    {
+     "id": "star-b",
+     "name": "Bintang B",
+     "look": "star",
+     "color": "#ff8a4a",
+     "rotationHours": 500,
+     "axialTiltDeg": 0,
+     "cohesionPa": 0,
+     "massSolar": 0.6,
+     "radiusAu": 0.0028,
+     "positionAu": [
+      0.28125,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      7.766224895,
+      0
+     ]
+    },
+    {
+     "id": "planet-b",
+     "name": "Planet b",
+     "look": "planet",
+     "color": "#6fb7d8",
+     "rotationHours": 24,
+     "axialTiltDeg": 20,
+     "cohesionPa": 10000000,
+     "massSolar": 3e-06,
+     "radiusAu": 4.3e-05,
+     "positionAu": [
+      -0.7490643058,
+      1.636735368,
+      0
+     ],
+     "velocityAuPerYr": [
+      -5.386536031,
+      -2.465188906,
+      0
+     ]
+    },
+    {
+     "id": "planet-c",
+     "name": "Planet c",
+     "look": "planet",
+     "color": "#c99bd9",
+     "rotationHours": 12,
+     "axialTiltDeg": 5,
+     "cohesionPa": 0,
+     "massSolar": 0.0003,
+     "radiusAu": 0.0004,
+     "positionAu": [
+      0.936085212,
+      -3.164450106,
+      0
+     ],
+     "velocityAuPerYr": [
+      4.195340383,
+      1.24103587,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "belt",
+   "name": "Asteroid N-body",
+   "note": "150 asteroid acak yang saling menarik, enam planet dari JPL",
+   "base": "planet-data.json",
+   "belt": {
+    "count": 150,
+    "aMin": 2.15,
+    "aMax": 3.25,
+    "eMax": 0.14,
+    "incMaxDeg": 9,
+    "massSolar": 8e-12,
+    "radiusAu": 8e-07,
+    "seed": 7
+   }
+  },
+  {
+   "id": "comet",
+   "name": "Komet dan Jupiter",
+   "note": "Komet contoh, enam planet dari JPL",
+   "base": "planet-data.json",
+   "bodies": [
+    {
+     "id": "comet",
+     "name": "Komet",
+     "look": "comet",
+     "rotationHours": 12,
+     "axialTiltDeg": 40,
+     "cohesionPa": 100,
+     "massSolar": 5e-17,
+     "radiusAu": 3e-08,
+     "positionAu": [
+      -2.887899612,
+      -1.37099866,
+      -0.06860711515
+     ],
+     "velocityAuPerYr": [
+      3.187012267,
+      -1.62973344,
+      -0.08155464551
+     ]
+    }
+   ]
+  },
+  {
+   "id": "giant",
+   "name": "Tabrakan Raksasa",
+   "note": "Contoh, bukan data nyata",
+   "contact": "drawn",
+   "focus": "proto",
+   "bodies": [
+    {
+     "id": "star",
+     "name": "Bintang",
+     "look": "star",
+     "color": "#ffd27a",
+     "rotationHours": 600,
+     "axialTiltDeg": 7,
+     "cohesionPa": 0,
+     "massSolar": 1,
+     "radiusAu": 0.00465,
+     "positionAu": [
+      0,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "proto",
+     "name": "Bumi muda",
+     "look": "planet",
+     "color": "#7fa3b8",
+     "rotationHours": 10,
+     "axialTiltDeg": 10,
+     "cohesionPa": 10000000,
+     "massSolar": 2.70315e-06,
+     "radiusAu": 4.11e-05,
+     "positionAu": [
+      1,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      6.283185307,
+      0
+     ]
+    },
+    {
+     "id": "theia",
+     "name": "Theia",
+     "look": "planet",
+     "color": "#c98a5a",
+     "rotationHours": 20,
+     "axialTiltDeg": 5,
+     "cohesionPa": 10000000,
+     "massSolar": 3.213745e-07,
+     "radiusAu": 2.26e-05,
+     "positionAu": [
+      0.7032066722,
+      -0.3675376785,
+      0.01427246932
+     ],
+     "velocityAuPerYr": [
+      3.552854631,
+      6.552062291,
+      0.1895559436
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rain",
+   "name": "Hujan Asteroid",
+   "note": "Contoh, bukan data nyata",
+   "contact": "drawn",
+   "focus": "target",
+   "bodies": [
+    {
+     "id": "star",
+     "name": "Bintang",
+     "look": "star",
+     "color": "#ffd27a",
+     "rotationHours": 600,
+     "axialTiltDeg": 7,
+     "cohesionPa": 0,
+     "massSolar": 1,
+     "radiusAu": 0.00465,
+     "positionAu": [
+      0,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "target",
+     "name": "Planet sasaran",
+     "look": "planet",
+     "color": "#b98a6a",
+     "rotationHours": 24.6,
+     "axialTiltDeg": 25,
+     "cohesionPa": 10000000,
+     "massSolar": 3.2271561e-07,
+     "radiusAu": 2.26574e-05,
+     "positionAu": [
+      1.4,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      5.310260796,
+      0
+     ]
+    },
+    {
+     "id": "rock-1",
+     "name": "Asteroid A",
+     "look": "asteroid",
+     "color": "#b7aa9a",
+     "rotationHours": 9,
+     "axialTiltDeg": 0,
+     "cohesionPa": 1000000,
+     "massSolar": 2.2127056852072896e-11,
+     "radiusAu": 1.1e-06,
+     "positionAu": [
+      1.675388992,
+      0.05598755619,
+      0.06928717023
+     ],
+     "velocityAuPerYr": [
+      -2.326858008,
+      4.914308421,
+      -0.4782514929
+     ]
+    },
+    {
+     "id": "rock-2",
+     "name": "Asteroid B",
+     "look": "asteroid",
+     "color": "#b7aa9a",
+     "rotationHours": 9,
+     "axialTiltDeg": 0,
+     "cohesionPa": 1000000,
+     "massSolar": 5.702164162480091e-12,
+     "radiusAu": 7e-07,
+     "positionAu": [
+      1.597117198,
+      0.446209034,
+      0.1868124435
+     ],
+     "velocityAuPerYr": [
+      -1.551880965,
+      3.366622051,
+      -0.7406353596
+     ]
+    },
+    {
+     "id": "rock-3",
+     "name": "Asteroid C",
+     "look": "asteroid",
+     "color": "#b7aa9a",
+     "rotationHours": 9,
+     "axialTiltDeg": 0,
+     "cohesionPa": 1000000,
+     "massSolar": 5.610730043256649e-11,
+     "radiusAu": 1.5e-06,
+     "positionAu": [
+      1.71041839,
+      -0.2530592678,
+      -0.1050746595
+     ],
+     "velocityAuPerYr": [
+      -1.47844167,
+      5.764833181,
+      0.2524992165
+     ]
+    },
+    {
+     "id": "rock-4",
+     "name": "Asteroid D",
+     "look": "asteroid",
+     "color": "#b7aa9a",
+     "rotationHours": 9,
+     "axialTiltDeg": 0,
+     "cohesionPa": 1000000,
+     "massSolar": 1.2119176893434361e-11,
+     "radiusAu": 9e-07,
+     "positionAu": [
+      0.2149818428,
+      -0.3151335222,
+      0.06433605336
+     ],
+     "velocityAuPerYr": [
+      11.66370089,
+      4.124410292,
+      2.392705395
+     ]
+    },
+    {
+     "id": "rock-5",
+     "name": "Asteroid E",
+     "look": "asteroid",
+     "color": "#b7aa9a",
+     "rotationHours": 9,
+     "axialTiltDeg": 0,
+     "cohesionPa": 1000000,
+     "massSolar": 2.8726937821474045e-11,
+     "radiusAu": 1.2e-06,
+     "positionAu": [
+      0.1983498883,
+      -0.8141607155,
+      0.03187884458
+     ],
+     "velocityAuPerYr": [
+      7.106696274,
+      3.063176531,
+      1.395573036
+     ]
+    },
+    {
+     "id": "rock-6",
+     "name": "Asteroid Besar",
+     "look": "asteroid",
+     "color": "#b7aa9a",
+     "rotationHours": 9,
+     "axialTiltDeg": 0,
+     "cohesionPa": 1000000,
+     "massSolar": 6e-10,
+     "radiusAu": 3.6e-06,
+     "positionAu": [
+      2.643044526,
+      0.8423025723,
+      -0.08851102814
+     ],
+     "velocityAuPerYr": [
+      -4.62844144,
+      2.511563464,
+      0.0999213845
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hole",
+   "name": "Lubang Hitam Gaia BH1",
+   "note": "Massa, jarak, dan bentuk orbit dari El-Badry dkk. 2022. Bidang orbitnya diputar supaya dari sudut awal bintang lewat tepat di belakang lubang hitam.",
+   "view": "all",
+   "rate": 6,
+   "bodies": [
+    {
+     "id": "bh1",
+     "name": "Gaia BH1",
+     "massSolar": 9.62,
+     "cohesionPa": 0,
+     "compact": {
+      "type": "hole",
+      "disk": false
+     },
+     "positionAu": [
+      0,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "bh1-star",
+     "name": "Bintang pendamping",
+     "look": "star",
+     "color": "#ffd9a0",
+     "rotationHours": 600,
+     "axialTiltDeg": 0,
+     "cohesionPa": 0,
+     "massSolar": 0.93,
+     "radiusAu": 0.0046034,
+     "positionAu": [
+      -1.2587791475,
+      -1.0504975843,
+      0.7355663274
+     ],
+     "velocityAuPerYr": [
+      11.8605213312,
+      -4.1270258393,
+      2.889774603
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pulsar",
+   "name": "Pulsar B1257+12",
+   "note": "Pulsar dan tiga planet dari Konacki & Wolszczan 2003, massa pulsar 1,4 dianggap. Radius planet, sudut sumbu, dan sudut sinar adalah anggapan.",
+   "view": "all",
+   "rate": 5,
+   "bodies": [
+    {
+     "id": "psr",
+     "name": "PSR B1257+12",
+     "massSolar": 1.4,
+     "cohesionPa": 0,
+     "rotationHours": 1.7273699856668e-06,
+     "axialTiltDeg": 20,
+     "compact": {
+      "type": "pulsar",
+      "B": 850000000.0,
+      "tilt": 50
+     },
+     "positionAu": [
+      0,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "draugr",
+     "name": "Draugr",
+     "look": "planet",
+     "color": "#a39a90",
+     "cohesionPa": 10000000.0,
+     "massSolar": 6.006979e-08,
+     "radiusAu": 1.4053876503470851e-05,
+     "positionAu": [
+      0.0655188855,
+      0.1783459437,
+      0.0
+     ],
+     "velocityAuPerYr": [
+      -16.0094617305,
+      5.8813902252,
+      0.0
+     ]
+    },
+    {
+     "id": "poltergeist",
+     "name": "Poltergeist",
+     "look": "planet",
+     "color": "#a58f7c",
+     "cohesionPa": 10000000.0,
+     "massSolar": 1.291500528e-05,
+     "radiusAu": 6.38812568339584e-05,
+     "positionAu": [
+      -0.0548691899,
+      -0.3491302377,
+      -0.0
+     ],
+     "velocityAuPerYr": [
+      12.4596916794,
+      -2.0013573678,
+      -0.0
+     ]
+    },
+    {
+     "id": "phobetor",
+     "name": "Phobetor",
+     "look": "planet",
+     "color": "#8b97a3",
+     "cohesionPa": 10000000.0,
+     "massSolar": 1.171360944e-05,
+     "radiusAu": 6.175188160615978e-05,
+     "positionAu": [
+      -0.2363913951,
+      0.3793053247,
+      0.0398665961
+     ],
+     "velocityAuPerYr": [
+      -9.582242067,
+      -5.8311890289,
+      -0.6128826636
+     ]
+    }
+   ]
+  },
+  {
+   "id": "life",
+   "name": "Siklus Hidup Bintang",
+   "note": "Sistem contoh, bukan sistem nyata. Klik bintangnya, buka tab Siklus, lalu tekan Putar umur.",
+   "view": "all",
+   "bodies": [
+    {
+     "id": "giant-star",
+     "name": "Bintang berat",
+     "look": "star",
+     "color": "#bccfff",
+     "rotationHours": 90,
+     "axialTiltDeg": 5,
+     "cohesionPa": 0,
+     "massSolar": 15,
+     "radiusAu": 0.0254,
+     "positionAu": [
+      0,
+      0,
+      0
+     ],
+     "velocityAuPerYr": [
+      0,
+      0,
+      0
+     ],
+     "life": {
+      "u": 0.12
+     }
+    },
+    {
+     "id": "sn-b",
+     "name": "Planet dalam",
+     "look": "planet",
+     "color": "#b98a6a",
+     "rotationHours": 30,
+     "axialTiltDeg": 12,
+     "cohesionPa": 10000000.0,
+     "massSolar": 3e-06,
+     "radiusAu": 4.3e-05,
+     "positionAu": [
+      3.684244,
+      1.557673,
+      0
+     ],
+     "velocityAuPerYr": [
+      -4.738184,
+      11.206859,
+      0
+     ]
+    },
+    {
+     "id": "sn-c",
+     "name": "Planet tengah",
+     "look": "planet",
+     "color": "#6fa7c8",
+     "rotationHours": 26,
+     "axialTiltDeg": 12,
+     "cohesionPa": 10000000.0,
+     "massSolar": 6e-06,
+     "radiusAu": 5.6e-05,
+     "positionAu": [
+      -9.425776,
+      5.670515,
+      0
+     ],
+     "velocityAuPerYr": [
+      -3.782326,
+      -6.287147,
+      0
+     ]
+    },
+    {
+     "id": "sn-d",
+     "name": "Planet luar",
+     "look": "planet",
+     "color": "#cdb58c",
+     "rotationHours": 11,
+     "axialTiltDeg": 12,
+     "cohesionPa": 10000000.0,
+     "massSolar": 0.0009,
+     "radiusAu": 0.00046,
+     "positionAu": [
+      -6.146657,
+      -19.032041,
+      0
+     ],
+     "velocityAuPerYr": [
+      5.178046,
+      -1.67232,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "random",
+   "name": "Tata Surya Acak",
+   "gen": "system"
+  },
+  {
+   "id": "galaxy",
+   "name": "Tabrakan Galaksi",
+   "gen": "galaxy",
+   "note": "Galaksi rekaan. Tiap galaksi terdiri dari piringan bintang, tonjolan, dan halo materi gelap (Hernquist 1990) yang saling menarik; satu partikel mewakili jutaan bintang. Gas dan kelahiran bintang tidak dihitung."
+  },
+  {
+   "id": "disk",
+   "name": "Piringan Protoplanet",
+   "gen": "disk",
+   "note": "Piringan rekaan di sekitar bintang bermassa Matahari. Gas memakai pendekatan partikel, bukan hidrodinamika penuh. Jangkauan telan planet diperbesar, jadi pertumbuhannya jauh lebih cepat dari aslinya."
+  },
+    {"id": "empty", "name": "Ruang Kosong", "note": "Tidak ada benda. Rakit sendiri dari laci Tambah.", "view": "inner", "bodies": []}
+  ]
+}
