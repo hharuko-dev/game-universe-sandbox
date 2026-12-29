@@ -41,12 +41,16 @@ const Physics = (() => {
       this.impacts = true;             // panas, kawah, puing, dan piringan saat tabrakan
       this.drag = true;                // benda kecil diperlambat dan dibakar atmosfer planet (atmosphere.js)
       this.maxBodies = 320;            // batas jumlah benda saat membuat fragmen
+      this.gain = 1;                   // kuat gravitasi antarbenda terhadap nilai aslinya (1 = nyata)
+      this.arrow = 1;                  // -1 = waktu mundur: `vel` dibalik, `spin` tetap putaran sebenarnya
+      this.collisions = true;          // false = benda saling menembus, lihat overlap()
       this.tug = null;                 // medan luar dari alat Tarik/Dorong: { pos, mass }, mass < 0 = mendorong
       this.clear();
     }
 
     clear() {
       this.bodies = [];                // { id, name, mass, radius, spin, cohesion, host, air }
+      this.rings = [];                 // cincin buatan (rings.js); partikel uji tanpa massa
       this.belt = null;                // batuan sabuk (belt.js); ditarik dan menarik balik benda
       this.group = new Int32Array(0);  // indeks planet pusat kelompok tiap benda, atau -1
       this.pacing = new Map();         // id planet -> waktu putar terpendek di kelompoknya (tahun)
@@ -64,7 +68,7 @@ const Physics = (() => {
     // simulasi asal. `keep` menyaring benda yang ikut disalin.
     clone(keep = () => true) {
       const c = new NBody({ dt: this.dt });
-      for (const k of ['eps2', 'steps', 'reach', 'skin', 'fission', 'impacts', 'drag', 'maxBodies']) c[k] = this[k];
+      for (const k of ['eps2', 'steps', 'reach', 'skin', 'fission', 'impacts', 'drag', 'maxBodies', 'gain', 'arrow', 'collisions']) c[k] = this[k];
       const kept = this.bodies.map(b => keep(b));
       c.bodies = this.bodies.filter((_, i) => kept[i]).map(b => ({ ...b, near: b.near && new Set(b.near), craters: b.craters?.map(x => ({ ...x })) }));
       for (const k of STATE) c[k] = this[k].filter((_, n) => kept[Math.floor(n / 3)]);
@@ -97,10 +101,15 @@ const Physics = (() => {
       this.computeAcc();
     }
 
+    // Saat tabrakan dimatikan, dua benda yang saling menembus ditarik seperti di dalam bola
+    // berkerapatan seragam: gayanya turun lurus menuju nol di pusat, jadi tidak ada singularitas.
+    // Mengembalikan kuadrat jarak tempat gaya itu mulai berlaku.
+    overlap(A, B) { return Math.max(A.radius + B.radius, A.compact || B.compact ? 1e-3 : 0) ** 2; }
+
     // a_i = G * sum_j m_j (r_j - r_i) / (|r_j - r_i|^2 + eps^2)^(3/2)
     // Tiap pasangan dihitung sekali, jadi gaya aksi = reaksi.
     computeAcc() {
-      const { pos, acc, bodies, eps2, group, tug } = this, n = bodies.length;
+      const { pos, acc, bodies, eps2, group, tug, gain } = this, n = bodies.length, g = G * gain, ghost = !this.collisions;
       const kind = this.kinds();
       acc.fill(0);
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
@@ -108,7 +117,8 @@ const Physics = (() => {
         const a = 3 * i, b = 3 * j;
         const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
         const d2 = dx * dx + dy * dy + dz * dz + (kind[i] + kind[j] > 1 && this.rough(bodies[i], bodies[j], kind[i] + kind[j]) ? ROUGH2 : eps2);
-        const f = G / (d2 * Math.sqrt(d2));
+        const R2 = ghost ? this.overlap(bodies[i], bodies[j]) : 0;
+        const f = d2 < R2 ? g / (R2 * Math.sqrt(R2)) : g / (d2 * Math.sqrt(d2));
         const fi = f * bodies[j].mass, fj = f * bodies[i].mass;
         acc[a] += fi * dx; acc[a + 1] += fi * dy; acc[a + 2] += fi * dz;
         acc[b] -= fj * dx; acc[b + 1] -= fj * dy; acc[b + 2] -= fj * dz;
@@ -151,11 +161,11 @@ const Physics = (() => {
 
     // Gaya Newton murni antaranggota satu kelompok (indeks `list`), ditulis ke `out`.
     pull(list, out) {
-      const { pos, bodies } = this;
+      const { pos, bodies } = this, g = G * this.gain, ghost = !this.collisions;
       out.fill(0);
       for (let m = 0; m < list.length; m++) for (let n = m + 1; n < list.length; n++) {
         const a = 3 * list[m], b = 3 * list[n], x = pos[b] - pos[a], y = pos[b + 1] - pos[a + 1], z = pos[b + 2] - pos[a + 2];
-        const r2 = x * x + y * y + z * z, f = G / (r2 * Math.sqrt(r2)), fm = f * bodies[list[n]].mass, fn = f * bodies[list[m]].mass;
+        const near2 = x * x + y * y + z * z, r2 = ghost ? Math.max(near2, this.overlap(bodies[list[m]], bodies[list[n]])) : near2, f = g / (r2 * Math.sqrt(r2)), fm = f * bodies[list[n]].mass, fn = f * bodies[list[m]].mass;
         out[3 * m] += fm * x; out[3 * m + 1] += fm * y; out[3 * m + 2] += fm * z;
         out[3 * n] -= fn * x; out[3 * n + 1] -= fn * y; out[3 * n + 2] -= fn * z;
       }
@@ -165,14 +175,14 @@ const Physics = (() => {
     // paling dekat di jarak sentuhnya. Hanya diganti bila berubah lebih dari 25%, supaya
     // langkahnya tetap dan energinya tidak merambat.
     tempo(host, list) {
-      const { pos, vel, bodies } = this;
+      const { pos, vel, bodies } = this, g = G * this.gain;
       let q = Infinity;
       for (let m = 0; m < list.length; m++) for (let n = m + 1; n < list.length; n++) {
-        const i = list[m], j = list[n], a = 3 * i, b = 3 * j, mu = G * (bodies[i].mass + bodies[j].mass);
+        const i = list[m], j = list[n], a = 3 * i, b = 3 * j, mu = g * (bodies[i].mass + bodies[j].mass);
         const p = [0, 1, 2].map(k => pos[b + k] - pos[a + k]), v = [0, 1, 2].map(k => vel[b + k] - vel[a + k]);
         const r = Math.hypot(...p), v2 = v[0] ** 2 + v[1] ** 2 + v[2] ** 2, rv = p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
         let near = r;
-        if (m === 0 && (rv < 0 || v2 < 2 * mu / r)) { const h2 = Math.max(0, r * r * v2 - rv * rv); near = Math.min(r, h2 / (mu * (1 + Math.sqrt(Math.max(0, 1 + (v2 - 2 * mu / r) * h2 / (mu * mu)))))); }
+        if (mu > 0 && m === 0 && (rv < 0 || v2 < 2 * mu / r)) { const h2 = Math.max(0, r * r * v2 - rv * rv); near = Math.min(r, h2 / (mu * (1 + Math.sqrt(Math.max(0, 1 + (v2 - 2 * mu / r) * h2 / (mu * mu)))))); }
         q = Math.min(q, 2 * Math.PI * Math.sqrt(Math.max(near, bodies[i].radius + bodies[j].radius) ** 3 / mu));
       }
       const was = this.pacing.get(host);
@@ -208,6 +218,7 @@ const Physics = (() => {
       for (const i of list) for (let a = 3 * i; a < 3 * i + 3; a++) this.pos[a] += this.vel[a] * left;
     }
     contact(list) {
+      if (!this.collisions) return null;
       const { pos, bodies } = this;
       for (let m = 0; m < list.length; m++) for (let n = m + 1; n < list.length; n++) {
         const i = list[m], j = list[n], A = bodies[i], B = bodies[j], d = [0, 1, 2].map(k => pos[3 * j + k] - pos[3 * i + k]), r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
@@ -277,6 +288,7 @@ const Physics = (() => {
         done += n;
       }
       this.belt?.finish(this, this.dt);
+      if (this.rings.length) this.rings = this.rings.filter(r => r.step(this));
       this.steps++;
       for (const b of this.bodies) if (b.heat || b.craters) Impacts.cool(b, this.dt);
       if (this.fission) this.cohere();
@@ -325,7 +337,7 @@ const Physics = (() => {
           const id = `${b.id}~${step}-${ids.length}`;
           ids.push(id);
           this.add({ id, name: `Fragmen ${b.name} ${ids.length - 1}`, mass: M * q, radius: R * Math.cbrt(q),
-            pos: pos.map((x, k) => x + sign * d * out[k]), vel: vel.map((x, k) => x + sign * w * d * side[k]),
+            pos: pos.map((x, k) => x + sign * d * out[k]), vel: vel.map((x, k) => x + sign * w * d * side[k] * this.arrow),
             spin, cohesion: b.cohesion, fragment: true, from: b.id });
           this.prev.set(prev, this.prev.length - 3);   // tampak keluar dari induknya
           this.from.set(from, this.from.length - 3);
@@ -341,7 +353,7 @@ const Physics = (() => {
     // h <= SAFE * sqrt((d^2 + eps^2)^(3/2) / (G (m_i + m_j))), dengan d jarak
     // terdekat pasangan itu selama h bila bergerak lurus.
     safeTicks(ticks) {
-      const { pos, vel, bodies, dt, group, tug } = this, unit = dt / TICKS, kind = this.kinds();
+      const { pos, vel, bodies, dt, group, tug } = this, unit = dt / TICKS, kind = this.kinds(), g = G * this.gain, ghost = !this.collisions;
       if (tug) while (ticks > 1 && (ticks * unit) ** 2 > SAFE * SAFE * TUG_EPS2 ** 1.5 / (G * Math.abs(tug.mass))) ticks /= 2;
       for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
         if (group[i] >= 0 && group[i] === group[j]) continue;      // punya langkahnya sendiri
@@ -349,12 +361,13 @@ const Physics = (() => {
         const x = pos[b] - pos[a], y = pos[b + 1] - pos[a + 1], z = pos[b + 2] - pos[a + 2];
         const u = vel[b] - vel[a], v = vel[b + 1] - vel[a + 1], w = vel[b + 2] - vel[a + 2];
         const rr = x * x + y * y + z * z, rv = x * u + y * v + z * w, vv = u * u + v * v + w * w;
-        const k = SAFE * SAFE / (G * (bodies[i].mass + bodies[j].mass));
+        const k = SAFE * SAFE / (g * (bodies[i].mass + bodies[j].mass)), R2 = ghost ? this.overlap(bodies[i], bodies[j]) : 0;
         if ((ticks * unit) ** 2 <= k * eps2 * Math.sqrt(eps2)) continue;  // terlalu ringan untuk berpengaruh
         for (; ticks > 1; ticks /= 2) {
           const h = ticks * unit, t = rv < 0 ? Math.min(h, -rv / vv) : 0;
-          const d2 = Math.max(0, rr + t * (2 * rv + t * vv)) + eps2;
-          if (h * h <= k * d2 * Math.sqrt(d2)) break;
+          const d2 = Math.max(R2, Math.max(0, rr + t * (2 * rv + t * vv)) + eps2);
+          // yang menembus benda lain lewat sangat cepat: langkahnya 6 kali lebih rapat supaya energinya terjaga
+          if (h * h <= (d2 < 900 * R2 ? k / 36 : k) * d2 * Math.sqrt(d2)) break;
         }
       }
       return ticks;
@@ -370,6 +383,7 @@ const Physics = (() => {
     // bukan hanya di akhirnya, jadi benda cepat tidak bisa melompati benda lain.
     // Yang bersentuhan lebih dulu digabung lebih dulu.
     collide() {
+      if (!this.collisions) return;
       for (;;) {
         const { from, pos, bodies } = this;
         let first = Infinity, hit = null, touch = null;
@@ -456,9 +470,11 @@ const Physics = (() => {
     merge(i, j, touch, entry = null) {
       if (this.bodies[i].compact || this.bodies[j].compact) return this.swallow(i, j, touch);
       const spin = this.mergedSpin(i, j, touch);
+      this.handOver(i, j);
       if (this.bodies[j].mass > 1.01 * this.bodies[i].mass) { [i, j] = [j, i]; touch = touch.map(x => -x); }
       const A = this.bodies[i], B = this.bodies[j], m = A.mass + B.mass;
       const impact = !this.impacts || entry && entry.fate !== 'ground' ? null : entry ? NBody.landing(A, B, entry) : Impacts.assess(A, B, touch, [0, 1, 2].map(k => this.vel[3 * j + k] - this.vel[3 * i + k]), this.softening2(A, B));
+      if (impact?.disk && this.arrow < 0) for (const k of ['L', 'axis']) impact.disk[k] = impact.disk[k].map(x => -x);
       if (A.heat || B.heat) A.heat = (A.mass * (A.heat ?? 0) + B.mass * (B.heat ?? 0)) / m;
       const speed = Math.hypot(...[0, 1, 2].map(k => this.vel[3 * i + k] - this.vel[3 * j + k]));
       for (const key of ['pos', 'vel', 'prev', 'from']) for (let k = 0; k < 3; k++)
@@ -479,9 +495,88 @@ const Physics = (() => {
       this.onMerge?.({ kept: A, lost: B, speed, time: this.time, impact, entry });
     }
 
+    // Cincin buatan (rings.js) saat benda i dan j bergabung: cincin kedua benda melanjutkan orbitnya
+    // mengelilingi hasil gabungannya, dihitung dari pusat massa dan kecepatan barunya.
+    handOver(i, j) {
+      for (const r of this.rings) for (const n of [i, j]) if (r.host === this.bodies[n].id) {
+        const o = n === i ? j : i, part = this.bodies[o].mass / (this.bodies[i].mass + this.bodies[j].mass);
+        r.shift([0, 1, 2].map(k => part * (this.pos[3 * n + k] - this.pos[3 * o + k])), [0, 1, 2].map(k => part * (this.vel[3 * n + k] - this.vel[3 * o + k])));
+        r.pair = [this.bodies[i].id, this.bodies[j].id];
+        break;
+      }
+    }
+    // Kecepatan benda diubah mendadak (alat pengguna): partikel cincinnya tidak ikut terdorong.
+    jolt(id, dv) { for (const r of this.rings) if (r.host === id) r.shift([0, 0, 0], dv.map(x => -x)); }
+
+    // Balik arah waktu. Hukum geraknya simetris terhadap waktu, jadi cukup semua kecepatan dibalik;
+    // gravitasi lalu membawa benda kembali menyusuri jalan yang sama. Tabrakan, pecahan, dan panas
+    // tidak bisa diputar balik: benda yang sudah bergabung tetap bergabung.
+    reverse() {
+      const mode = this.belt?.mode;
+      if (mode === 'visual') this.belt.setMode(this, 'physics');
+      for (const v of [this.vel, this.belt?.vel, ...this.rings.map(r => r.vel)]) if (v) for (let k = 0; k < v.length; k++) v[k] = -v[k];
+      this.arrow = -this.arrow;
+      if (mode === 'visual') this.belt.setMode(this, mode);
+    }
+
+    // Ubah kuat gravitasi antarbenda. Gravitasi di dalam benda (batas pecah, udara, kawah) tetap nyata.
+    setGain(x) {
+      const mode = this.belt?.mode;
+      if (mode === 'visual') this.belt.setMode(this, 'physics');
+      this.gain = x;
+      this.pacing.clear();
+      this.computeAcc();
+      this.belt?.accelerate(this);
+      if (mode === 'visual') this.belt.setMode(this, mode);
+    }
+
+    // Hancurkan benda i seluruhnya: massanya terbagi ke pasangan pecahan yang berseberangan dan
+    // terlempar dengan laju `push` x laju lepas di tempat yang jauh. Massa, pusat massa, momentum
+    // linear, dan momentum sudut kekal; energinya datang dari luar (alat pengguna).
+    // Mengembalikan { ids, joules }, atau null bila tidak ada tempat untuk pecahannya.
+    shatter(i, push = .5) {
+      const b = this.bodies[i];
+      if (!b || b.compact) return null;
+      if (b.disk) this.foldDisk(b);
+      const pairs = Math.min(12, FRAGMENTS_MAX - this.bodies.filter(x => x.fragment).length >> 1, this.maxBodies - this.bodies.length + 1 >> 1);
+      if (pairs < 2) return null;
+      const { mass: M, radius: R, spin, cohesion } = b, at = key => [...this[key].subarray(3 * i, 3 * i + 3)];
+      const pos = at('pos'), vel = at('vel'), prev = at('prev'), from = at('from'), step = this.steps, free = Math.sqrt(2 * G * this.gain * M / R) || Math.sqrt(2 * G * M / R);
+      const weights = Array.from({ length: pairs }, (_, n) => (n + 1) ** -.7), sum = weights.reduce((a, x) => a + x), parts = [];
+      weights.forEach((w, n) => {                        // arah merata di bola (spiral Fibonacci), berpasangan
+        const z = 1 - (n + .5) / pairs, t = n * 2.399963 + step * .7, q = Math.sqrt(1 - z * z), dir = [q * Math.cos(t), q * Math.sin(t), z];
+        const v = push * free * (.6 + .8 * ((n * 7 + 3) % pairs) / pairs);
+        for (const sign of [1, -1]) parts.push({ m: M * w / (2 * sum), r: dir.map(x => sign * .8 * R * x), out: dir.map(x => sign * v * x) });
+      });
+      let L = spin.map(x => .4 * M * R * R * x), I = 0, work = .6 * G * this.gain * M * M / R;
+      for (const p of parts) {
+        const turn = cross(spin, p.r);                   // ikut putaran benda asalnya
+        const l = cross(p.r, turn);
+        for (let k = 0; k < 3; k++) L[k] -= p.m * l[k];
+        p.vel = p.out.map((x, k) => x + this.arrow * turn[k]);
+        p.radius = R * Math.cbrt(p.m / M);
+        I += .4 * p.m * p.radius ** 2;
+        work += p.m * (p.out[0] ** 2 + p.out[1] ** 2 + p.out[2] ** 2) / 2;
+      }
+      const rest = L.map(x => x / I), ids = parts.map((_, n) => `${b.id}*${step}-${n + 1}`);
+      this.bodies.splice(i, 1);
+      for (const k of STATE) this[k] = this[k].filter((_, n) => Math.floor(n / 3) !== i);
+      parts.forEach((p, n) => {
+        this.add({ id: ids[n], name: `Pecahan ${b.name} ${n + 1}`, mass: p.m, radius: p.radius, from: b.id, fragment: true, cohesion, spin: [...rest],
+          pos: pos.map((x, k) => x + p.r[k]), vel: vel.map((x, k) => x + p.vel[k]) });
+        this.prev.set(prev, this.prev.length - 3);
+        this.from.set(from, this.from.length - 3);
+      });
+      for (const x of this.bodies) if (ids.includes(x.id)) x.near = new Set(ids.filter(id => id !== x.id));
+      this.regroup();
+      this.computeAcc();
+      return { ids, joules: work * 1.98841e30 * (149597870700 / 31557600) ** 2 };
+    }
+
     // Objek kompak menelan benda lain. Massa, pusat massa, dan momentum linear kekal
     // seperti merge(); radius dan putaran barunya dari compact.js.
     swallow(i, j, touch) {
+      this.handOver(i, j);
       if (Compact.wins(this.bodies[j], this.bodies[i]) > 0) { [i, j] = [j, i]; touch = touch.map(x => -x); }
       const A = this.bodies[i], B = this.bodies[j], m = A.mass + B.mass, { vel } = this;
       const rel = [0, 1, 2].map(k => vel[3 * j + k] - vel[3 * i + k]);
@@ -489,7 +584,7 @@ const Physics = (() => {
         this[key][3 * i + k] = (A.mass * this[key][3 * i + k] + B.mass * this[key][3 * j + k]) / m;
       if (B.pinned) A.pinned = true;
       A.mass = m;
-      const collapsed = Compact.feed(A, B, cross(touch, rel));
+      const collapsed = Compact.feed(A, B, cross(touch, rel).map(x => x * this.arrow));
       for (const C of this.bodies) if (C.host === B.id) C.host = C === A ? undefined : A.host ?? A.id;
       this.remove(B.id);
       this.onMerge?.({ kept: A, lost: B, speed: Math.hypot(...rel), time: this.time, impact: null, entry: null, swallowed: true, collapsed });
@@ -547,7 +642,7 @@ const Physics = (() => {
       const sum = [0, 1, 2].map(k => away.reduce((s, v, n) => s + share[n] * v[k], 0)), r = dir.map(x => x * R);
       const back = sum.map(x => -x / left), shift = r.map(x => -x * escape.mass / left);
       // L awal (putaran A) = putaran baru + orbit A dan puing terhadap pusat massa
-      const orbit = cross(r, sum).map((x, k) => x + left * cross(shift, back)[k]), I = .4 * M * R * R;
+      const orbit = cross(r, sum).map((x, k) => (x + left * cross(shift, back)[k]) * this.arrow), I = .4 * M * R * R;
       A.mass = left;
       A.radius = R * Math.cbrt(left / M);
       const I2 = .4 * left * A.radius ** 2;
@@ -571,7 +666,7 @@ const Physics = (() => {
       const rv = cross(touch, [0, 1, 2].map(k => this.vel[3 * j + k] - this.vel[3 * i + k]));
       const Ia = .4 * A.mass * A.radius ** 2, Ib = .4 * B.mass * B.radius ** 2;
       const I = .4 * m * Math.cbrt(A.radius ** 3 + B.radius ** 3) ** 2;
-      return rv.map((x, k) => (Ia * A.spin[k] + Ib * B.spin[k] + lever * x) / I);
+      return rv.map((x, k) => (Ia * A.spin[k] + Ib * B.spin[k] + lever * x * this.arrow) / I);
     }
 
     // Maju dengan langkah tetap sampai mencakup waktu `target`.
@@ -586,7 +681,7 @@ const Physics = (() => {
     positionAt(i, t, out) {
       const h = this.group[i];
       if (h >= 0 && h !== i && this.steps) {
-        const rel = Satellites.back(this.bodies[i], [0, 1, 2].map(k => this.pos[3 * i + k] - this.pos[3 * h + k]), [0, 1, 2].map(k => this.vel[3 * i + k] - this.vel[3 * h + k]), G * (this.bodies[h].mass + this.bodies[i].mass), t - this.time, this.steps);
+        const rel = Satellites.back(this.bodies[i], [0, 1, 2].map(k => this.pos[3 * i + k] - this.pos[3 * h + k]), [0, 1, 2].map(k => this.vel[3 * i + k] - this.vel[3 * h + k]), G * this.gain * (this.bodies[h].mass + this.bodies[i].mass), t - this.time, this.steps);
         if (rel) { this.positionAt(h, t, out); for (let k = 0; k < 3; k++) out[k] += rel[k]; return out; }
       }
       const f = this.steps ? 1 - (this.time - t) / this.dt : 1;
@@ -612,6 +707,7 @@ const Physics = (() => {
     // Potensialnya memakai softening yang sama dengan gayanya.
     energy() {
       const { pos, vel, bodies } = this;
+      const g = G * this.gain, ghost = !this.collisions;
       let e = 0;
       for (let i = 0; i < bodies.length; i++) {
         const a = 3 * i;
@@ -619,7 +715,8 @@ const Physics = (() => {
         for (let j = i + 1; j < bodies.length; j++) {
           const b = 3 * j;
           const d2 = (pos[b] - pos[a]) ** 2 + (pos[b + 1] - pos[a + 1]) ** 2 + (pos[b + 2] - pos[a + 2]) ** 2;
-          e -= G * bodies[i].mass * bodies[j].mass / Math.sqrt(d2 + this.softening2(bodies[i], bodies[j]));
+          const s2 = d2 + this.softening2(bodies[i], bodies[j]), R2 = ghost ? this.overlap(bodies[i], bodies[j]) : 0;
+          e -= g * bodies[i].mass * bodies[j].mass / (s2 < R2 ? 2 * Math.sqrt(R2) / (3 - s2 / R2) : Math.sqrt(s2));
         }
       }
       return e;
@@ -636,7 +733,7 @@ const Physics = (() => {
       const L = [0, 0, 0];
       this.bodies.forEach((b, i) => {
         const l = cross(this.pos.subarray(3 * i, 3 * i + 3), this.vel.subarray(3 * i, 3 * i + 3));
-        for (let k = 0; k < 3; k++) L[k] += b.mass * (l[k] + .4 * b.radius ** 2 * b.spin[k]);
+        for (let k = 0; k < 3; k++) L[k] += b.mass * (l[k] * this.arrow + .4 * b.radius ** 2 * b.spin[k]);
       });
       return L;
     }
@@ -670,7 +767,7 @@ const Physics = (() => {
 
   // Periode orbit (tahun) benda i mengelilingi benda j dari keadaan saat ini.
   function period(sim, i, j) {
-    const mu = G * (sim.bodies[i].mass + sim.bodies[j].mass);
+    const mu = G * sim.gain * (sim.bodies[i].mass + sim.bodies[j].mass);
     let v2 = 0;
     for (let k = 0; k < 3; k++) v2 += (sim.vel[3 * i + k] - sim.vel[3 * j + k]) ** 2;
     const a = 1 / (2 / sim.distance(i, j) - v2 / mu);
@@ -690,7 +787,7 @@ const Physics = (() => {
     if (!m) return Infinity;
     let d2 = 0, v2 = 0;
     for (let k = 0; k < 3; k++) { d2 += (sim.pos[3 * i + k] - c[k] / m) ** 2; v2 += (sim.vel[3 * i + k] - c[k + 3] / m) ** 2; }
-    const mu = G * (m + sim.bodies[i].mass), a = 1 / (2 / Math.sqrt(d2) - v2 / mu);
+    const mu = G * sim.gain * (m + sim.bodies[i].mass), a = 1 / (2 / Math.sqrt(d2) - v2 / mu);
     return a > 0 ? 2 * Math.PI * Math.sqrt(a ** 3 / mu) : Infinity;
   }
 
@@ -748,7 +845,7 @@ const Physics = (() => {
     if (radius !== undefined) { const k = (b.radius / radius) ** 2; b.spin = b.spin.map(x => x * k); b.radius = radius; }
     if (spin) b.spin = [...spin];
     if (cohesion !== undefined) b.cohesion = cohesion;
-    if (vel) sim.vel.set(vel, 3 * i);
+    if (vel) { sim.jolt(b.id, vel.map((x, k) => x - sim.vel[3 * i + k])); sim.vel.set(vel, 3 * i); }
     sim.computeAcc();                  // percepatan lama memakai massa lama
   }
 
@@ -882,17 +979,17 @@ const Physics = (() => {
   // mengorbit) atau 'disturbed' (benda `by` menarik lebih dari 10% gaya pasangan).
   function lagrange(sim, i, j, t = sim.time) {
     if (sim.bodies[j].mass > sim.bodies[i].mass) [i, j] = [j, i];
-    const { bodies, vel, pos, eps2 } = sim, m1 = bodies[i].mass, m2 = bodies[j].mass, M = m1 + m2, mu = m2 / M;
+    const G1 = G * sim.gain, { bodies, vel, pos, eps2 } = sim, m1 = bodies[i].mass, m2 = bodies[j].mass, M = m1 + m2, mu = m2 / M;
     const p1 = sim.positionAt(i, t, []), p2 = sim.positionAt(j, t, []);
     const v1 = vel.subarray(3 * i, 3 * i + 3), v2 = vel.subarray(3 * j, 3 * j + 3);
     const R = p2.map((x, k) => x - p1[k]), V = p2.map((_, k) => v2[k] - v1[k]), r = Math.hypot(...R);
     const h = cross(R, V), H = Math.hypot(...h), out = { heavy: i, light: j, mu, r, stable: mu < STABLE };
-    if (!(H > 0) || Math.hypot(...V) ** 2 / 2 >= G * M / Math.sqrt(r * r + eps2)) return { ...out, reason: 'unbound' };
-    const own = G * M * r * (r * r + eps2) ** -1.5;
+    if (!(H > 0) || Math.hypot(...V) ** 2 / 2 >= G1 * M / Math.sqrt(r * r + eps2)) return { ...out, reason: 'unbound' };
+    const own = G1 * M * r * (r * r + eps2) ** -1.5;
     let worst = 0;
     bodies.forEach((b, n) => {
       if (n === i || n === j) return;
-      const a = q => { const d = [0, 1, 2].map(k => pos[3 * n + k] - q[k]), f = G * b.mass * (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 + eps2) ** -1.5; return d.map(x => f * x); };
+      const a = q => { const d = [0, 1, 2].map(k => pos[3 * n + k] - q[k]), f = G1 * b.mass * (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 + eps2) ** -1.5; return d.map(x => f * x); };
       const a1 = a(p1), x = Math.hypot(...a(p2).map((y, k) => y - a1[k])) / own;
       if (x > worst) { worst = x; out.by = n; }
     });

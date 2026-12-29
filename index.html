@@ -17,7 +17,7 @@ sup{font-size:.7em;line-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
 .sliding #c{cursor:move}
-:is(.spawning,.lasering,.grabbing) #c,:is(.spawning,.lasering,.grabbing) #c:active{cursor:crosshair}
+:is(.spawning,.lasering,.grabbing,.blasting) #c,:is(.spawning,.lasering,.grabbing,.blasting) #c:active{cursor:crosshair}
 h1,.away{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 #msg{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center;color:var(--soft)}
 a{color:inherit}
@@ -202,6 +202,19 @@ dl{margin:0}
 .lpoint span{position:absolute;transform:translate(-50%,-50%)}
 #step{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 
+#chart{position:fixed;inset:0 0 var(--dock);display:flex;flex-direction:column;background:#080808;z-index:3}
+#chart>header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:50px;padding:7px 8px 7px 16px;border-bottom:1px solid var(--line)}
+#chart h2{margin:0;font-size:13px;font-weight:600}#chart .shut{margin-left:auto}#chart label{display:flex;align-items:center;gap:8px;color:var(--soft)}#chart .switch{width:auto}#chart .seg button{flex:none}
+#chart-plot{flex:1;min-height:0;position:relative}#chart-plot canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#chart-hint{position:absolute;top:0;left:0;display:grid;gap:2px;padding:7px 10px;border:1px solid #3a3a40;border-radius:4px;background:#1a1a1d;font-size:12px;color:var(--soft);pointer-events:none;white-space:nowrap}#key b,#key i{font-weight:400;font-style:normal}#chart-hint b{color:var(--ink);font-weight:600}
+#guide{position:fixed;left:10px;bottom:calc(var(--dock) + var(--up,0px) + 12px);width:min(290px,calc(100% - 20px));padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--solid);z-index:5}
+#guide header{display:flex;justify-content:space-between;gap:10px}#guide b{font-weight:600}#guide i{font-style:normal;color:var(--soft)}#guide p{margin:6px 0 10px}#guide footer{display:flex;gap:8px}#guide button{--h:30px}
+.spot{outline:2px solid var(--accent)!important;outline-offset:2px;border-radius:4px}
+#guides{display:grid;gap:2px;margin:0 -8px}#guides button{border-color:transparent;background:none;text-align:left;padding:0 8px;font-weight:400}#guides button:hover{background:var(--hover)}
+#saves{display:grid;gap:2px}#saves div{display:flex;gap:2px;--h:32px}#saves div>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;border-color:transparent;background:none;font-weight:400;padding:0 6px}#saves div>:first-child:hover{background:var(--hover)}
+#key{position:absolute;left:12px;bottom:calc(var(--up) + 34px);display:grid;gap:4px;font-size:12px;color:var(--soft);pointer-events:none}#key span{display:flex;justify-content:space-between;gap:20px}#key canvas{width:190px;height:6px;border-radius:2px}
+#unhide{position:fixed;right:10px;bottom:10px;z-index:6;background:var(--panel);opacity:.75}
+.bare .dock,.bare .sheet,.bare #inspector,.bare #drawer,.bare #toggle,.bare #crumbs,.bare #untuck,.bare #tags,.bare #omens,.bare #lpoints,.bare #ring,.bare #signs,.bare #note,.bare #legend,.bare #key,.bare #guide{display:none!important}
 @media(max-height:700px){#shot{height:84px}}
 @media(max-width:1259px){:root{--dock:112px}.dock{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:56px 52px;row-gap:0;align-content:start}.acts{grid-area:2/1/3/-1;border:0;border-top:1px solid var(--line);margin:0 -12px;justify-content:safe center;padding:0 10px}.end{grid-area:1/3}}
 @media(max-width:1080px){.end button span{display:none}.end button{width:36px;padding:0;justify-content:center}.cats button span{display:none}}
@@ -224,6 +237,7 @@ dl{margin:0}
 #shot{display:none}#inspector>header{padding:0 2px 4px 14px;align-items:center}#kind{display:inline;margin-left:8px}
 #inspector #tuck{display:none}
 .boom{display:none}
+#guide{bottom:auto;top:52px;left:8px;right:8px;width:auto}#key{bottom:calc(var(--up) + 30px)}
 #crumbs{left:auto;right:8px;flex-direction:column;align-items:flex-end}
 #grip{display:block;flex:none;height:18px;border:0;border-radius:0;background:linear-gradient(#5a5a62,#5a5a62) center/32px 3px no-repeat}#grip,#inspector>header{touch-action:none}
 #sheet{transition:height .2s ease}#sheet.drag{transition:none}.folded #sheet{height:0;overflow:hidden;visibility:hidden}#sheet.drag{visibility:visible!important;overflow:hidden}
@@ -281,6 +295,9 @@ dl{margin:0}
 <symbol id="i-carve" viewBox="0 0 20 20"><path d="M2.500 12.500h4l3 4 3-4h5M10 2v10M10 2l-1.500 2M10 2l1.500 2"/></symbol>
 <symbol id="i-push" viewBox="0 0 20 20"><circle cx="13.500" cy="10" r="4"/><path d="M1.500 10h6M5.500 7.500 8 10l-2.500 2.500"/></symbol>
 <symbol id="i-meteor" viewBox="0 0 20 20"><circle cx="13" cy="13.200" r="3.500"/><path d="M10.500 10.500 3 3M14 9.500 9.500 4M9.500 14 4 9.500"/></symbol>
+<symbol id="i-blast" viewBox="0 0 20 20"><path d="m10 2 1.700 4.600L16 4.500l-1.800 4.300 4.300 1.700-4.500 1.600 1.900 4.400-4.300-2.100L10 18l-1.700-4.100-4.200 2.100 1.900-4.200-4.500-1.700 4.400-1.600L4 4.500l4.300 2z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 20 20"><circle cx="5.500" cy="11" r="3"/><circle cx="12" cy="11" r="2"/><circle cx="16.800" cy="11" r="1"/><path d="M2.500 16.500h15"/></symbol>
+<symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10M6 9.500l4 4 4-4M4 16.500h12"/></symbol>
 <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9.200v4.300M10 6.300v.2"/></symbol>
 <symbol id="i-move" viewBox="0 0 20 20"><ellipse cx="10" cy="11" rx="7.500" ry="4"/><circle cx="15.300" cy="8.200" r="1.700" fill="currentColor"/></symbol>
 <symbol id="i-climate" viewBox="0 0 20 20"><path d="M8 11.500V4.500a2 2 0 1 1 4 0v7a3.500 3.500 0 1 1-4 0zM10 8v6"/></symbol>
@@ -303,6 +320,7 @@ dl{margin:0}
   <div id="tug" hidden><i></i><i></i></div>
   <div id="signs" role="log" aria-label="Akibat percobaan"></div>
   <p id="legend" hidden></p>
+  <div id="key" hidden><b></b><canvas width="190" height="6"></canvas><span><i></i><i></i></span></div>
   <p id="note" aria-live="polite" style="margin:0"></p>
   <div id="msg" role="status">Memuat tampilan 3D…</div>
 </main>
@@ -312,6 +330,7 @@ dl{margin:0}
 
 <aside id="drawer" class="scroll" aria-label="Menu" hidden>
   <header><span id="scene-name">Tata Surya</span><button class="flat only" id="toggle-shut" aria-label="Tutup menu"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <section><h3>Panduan</h3><div id="guides"></div></section>
   <section><h3>Satuan</h3>
     <label class="row">Jarak dan radius<select class="u-length"></select></label>
     <label class="row">Massa<select class="u-mass"></select></label>
@@ -333,6 +352,10 @@ dl{margin:0}
       <div class="row"><dt>Geser kamera</dt><dd><kbd>WASD</kbd> atau panah</dd></div>
       <div class="row"><dt>Ulangi simulasi</dt><dd><kbd>R</kbd></dd></div>
       <div class="row"><dt>Batalkan</dt><dd><kbd>Ctrl+Z</kbd></dd></div>
+      <div class="row"><dt>Waktu mundur</dt><dd><kbd>B</kbd></dd></div>
+      <div class="row"><dt>Bagan</dt><dd><kbd>C</kbd></dd></div>
+      <div class="row"><dt>Foto</dt><dd><kbd>P</kbd></dd></div>
+      <div class="row"><dt>Sembunyikan panel</dt><dd><kbd>U</kbd></dd></div>
       <div class="row"><dt>Tutup / mundur</dt><dd><kbd>Esc</kbd></dd></div>
     </dl>
   </section>
@@ -342,7 +365,7 @@ dl{margin:0}
     <p class="note">Jarak sesuai skala, ukuran benda diperbesar. Karena itu satelit digambar lebih jauh dari planetnya, dan jejak fireball lebih lebar dan panjang dari aslinya. Putaran cepat diperlambat.</p>
     <p class="note">Komposisi adalah perkiraan model interior. Iklim dihitung per lintang. Pita angin dan awan mengikuti laju putar; gerak awannya dipercepat. Batas zona layak huni memakai Kopparapu dkk. 2014.</p>
     <p class="note">Tata surya acak, tabrakan galaksi, dan piringan protoplanet adalah rekaan dari kode acak. Galaksi dan piringan dihitung terpisah dengan metode Barnes-Hut, dan tiap partikelnya digambar sebagai beberapa titik.</p>
-    <p class="note">Semua benda saling menarik. Yang diabaikan massanya hanya batuan sabuk, cincin puing, dan bulan kecil dari tabrakan. Warna di dekat lubang hitam mengikuti ukurannya yang digambar. Laju waktu dihitung dari massa, jarak, dan laju sebenarnya; orbitnya tetap Newton.</p>
+    <p class="note">Semua benda saling menarik. Yang diabaikan massanya hanya batuan sabuk, cincin (buatan maupun puing), dan bulan kecil dari tabrakan. Waktu mundur membalik gerak, bukan tabrakan: yang sudah bergabung tetap bergabung. Warna di dekat lubang hitam mengikuti ukurannya yang digambar. Laju waktu dihitung dari massa, jarak, dan laju sebenarnya; orbitnya tetap Newton.</p>
     <p class="note">Siklus hidup bintang memakai model SSE (Hurley dkk. 2000) lewat COSMIC. Umur bintang punya jam sendiri, terpisah dari waktu orbit. Suar, ledakan, dan nebula digambar jauh lebih cepat atau lebih lambat dari aslinya.</p>
   </section>
 </aside>
@@ -429,6 +452,7 @@ dl{margin:0}
       <button type="button" class="switch" id="own-trail">Jejak gerak</button>
       <button type="button" class="switch" id="own-orbit">Garis orbit</button>
       <button type="button" class="switch" id="own-axis">Sumbu putar</button>
+      <button type="button" class="switch" id="own-surface" data-tip="Kamera berputar bersama permukaannya, jadi langitnya yang bergerak">Ikut permukaan</button>
       <hr>
       <label class="row set">Satuan jarak<select class="u-length" data-name></select></label>
       <label class="row set">Satuan massa<select class="u-mass" data-name></select></label>
@@ -488,9 +512,15 @@ dl{margin:0}
         <hr>
       </div>
       <div class="keys"><button type="button" id="go-solar"><svg class="ic"><use href="#i-solar"/></svg>Tata Surya</button><button type="button" id="go-empty"><svg class="ic"><use href="#i-empty"/></svg>Ruang Kosong</button></div>
-      <div class="keys"><button type="button" id="save-state" data-tip="Simpan keadaan sekarang selama halaman terbuka">Simpan</button><button type="button" id="load-state" disabled data-tip="Kembali ke keadaan yang disimpan">Muat</button></div>
+      <div class="keys" id="keep"><button type="button" id="save-state" data-tip="Simpan keadaan sekarang ke daftar di bawah">Simpan</button><button type="button" id="open-file" data-tip="Buka berkas simulasi dari komputer">Buka berkas</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+      <div id="saves"></div>
       <div class="keys"><button id="step" disabled data-tip="Tahan untuk mengulang">Maju 1 hari</button><button id="reset" disabled>Ulangi</button></div>
       <div id="rules">
+      <label class="row beam3"><span><span class="tip" data-tip="Hanya tarikan antarbenda. 1 = gravitasi nyata.">Gravitasi</span></span><input id="gain" type="range" min="0" max="1" step="0.01"><b id="gain-say"></b></label>
+      <button type="button" class="switch row" id="backward" aria-pressed="false" style="display:flex" data-tip="Semua gerak dibalik. Benda yang sudah bertabrakan tidak terpisah lagi.">Waktu mundur</button>
+      <label class="row">Berhenti setelah<select id="timer"><option value="0">Tidak</option><option value="30.4375">1 bulan</option><option value="365.25">1 tahun</option><option value="3652.5">10 tahun</option><option value="36525">100 tahun</option></select></label>
+      <button type="button" class="switch row" id="solid" aria-pressed="true" style="display:flex" data-tip="Kalau mati, benda saling menembus">Tabrakan</button>
+      <button type="button" class="switch row" id="weather" aria-pressed="true" style="display:flex" data-tip="Kalau mati, suhu dan es semua planet berhenti berubah">Iklim</button>
       <label class="row">Batas tabrakan<select id="contact"><option value="core">Inti planet</option><option value="drawn">Ukuran gambar</option><option value="real">Radius asli</option></select></label>
       <label class="row">Efek tabrakan<select id="effects"><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
       <label class="row">Gesekan atmosfer<select id="drag"><option value="on">Aktif</option><option value="off">Nonaktif</option></select></label>
@@ -507,6 +537,13 @@ dl{margin:0}
       <button class="switch t-orbit" aria-pressed="true">Garis orbit</button>
       <button class="switch t-grid" aria-pressed="false">Grid jarak</button>
       <button class="switch t-zone" aria-pressed="false">Zona layak huni</button></section>
+    <section><h3>Gambar</h3>
+      <label class="row"><span><span class="tip" data-tip="Garis orbit, jejak, dan nama diwarnai menurut ukuran ini">Warna garis</span></span><select id="paint"><option value="">Asli</option><option value="speed">Laju</option><option value="pull">Percepatan</option><option value="mass">Massa</option><option value="temp">Suhu</option></select></label>
+      <button class="switch" id="show-names" aria-pressed="true">Nama benda</button>
+      <button class="switch" id="show-trails" aria-pressed="true">Jejak gerak</button>
+      <button class="switch" id="show-night" aria-pressed="false">Terangi sisi gelap</button>
+      <div class="keys"><button type="button" id="open-chart"><svg class="ic"><use href="#i-chart"/></svg>Bagan</button><button type="button" id="photo">Foto</button></div>
+      <button type="button" id="hide-ui">Sembunyikan panel</button></section>
     <section><h3>Gaya dan gerak</h3>
       <button class="switch" id="show-vel" disabled aria-pressed="false">Vektor kecepatan</button>
       <button class="switch" id="show-force" disabled aria-pressed="false">Vektor gaya</button>
@@ -535,6 +572,24 @@ dl{margin:0}
       <button data-tool="push" aria-pressed="false"><svg class="ic"><use href="#i-push"/></svg>Laser dorong</button>
       <button id="t-move" aria-pressed="false" data-tip="Seret benda ke tempat lain. Kecepatannya tetap, satelitnya ikut"><svg class="ic"><use href="#i-pan"/></svg>Pindah</button>
       <button data-tool="meteor" aria-pressed="false"><svg class="ic"><use href="#i-meteor"/></svg>Meteor</button>
+      <button data-tool="blast" aria-pressed="false" data-tip="Klik benda untuk menghancurkannya"><svg class="ic"><use href="#i-blast"/></svg>Ledakkan</button>
+      <button data-tool="ring" aria-pressed="false"><svg class="ic"><use href="#i-planet"/></svg>Cincin</button>
+    </div>
+    <div class="aside scroll" id="blast-box" hidden>
+      <label class="beam"><span class="tip" data-tip="Laju lempar pecahan dibanding laju lepas benda itu">Kekuatan</span><input id="blast-push" type="range" min="0.1" max="3" step="0.1" value="1"><b id="blast-say"></b></label>
+      <p class="note">Klik benda di layar. Bintang berat menjadi supernova.</p>
+    </div>
+    <div class="aside scroll" id="ring-box" hidden>
+      <p class="note" id="ring-none">Klik dulu satu benda.</p>
+      <div id="ring-set">
+        <label class="row">Bentuk<select id="ring-shape"><option value="ring">Cincin</option><option value="shell">Awan bola</option></select></label>
+        <label class="row">Bahan<select id="ring-stuff"><option value="ice">Es</option><option value="rock">Batu</option><option value="dust">Debu</option></select></label>
+        <label class="beam">Tepi dalam<input id="ring-in" type="range" min="1.1" max="8" step="0.1" value="1.4"><b id="ring-in-say"></b></label>
+        <label class="beam">Tepi luar<input id="ring-out" type="range" min="1.3" max="12" step="0.1" value="2.4"><b id="ring-out-say"></b></label>
+        <label class="row">Butiran<select id="ring-count"><option>800</option><option selected>1500</option><option>3000</option></select></label>
+        <p class="note" id="ring-say"></p>
+        <div class="keys" style="margin:6px 0 0"><button type="button" id="ring-make">Buat cincin</button><button type="button" id="ring-drop">Hapus</button></div>
+      </div>
     </div>
     <div class="aside scroll" id="laser-box" hidden>
       <label class="beam">Daya<input id="beam-power" type="range" min="6" max="35" step="0.05" value="22"><output id="beam-watt" for="beam-power"></output></label>
@@ -554,6 +609,18 @@ dl{margin:0}
     </div>
   </div>
 </section>
+
+<section id="chart" aria-label="Bagan" hidden>
+  <header><h2>Bagan</h2>
+    <div class="seg" id="chart-forms" role="group" aria-label="Jenis bagan"><button data-chart="row" aria-pressed="true">Deret</button><button data-chart="tree" aria-pressed="false">Pohon orbit</button><button data-chart="scatter" aria-pressed="false">Sebaran</button><button data-chart="hr" aria-pressed="false" data-tip="Diagram Hertzsprung-Russell: suhu dan cahaya bintang">Bintang</button></div>
+    <label data-for="row">Urut<select id="chart-sort"></select></label>
+    <button type="button" class="switch" id="chart-real" data-for="row" aria-pressed="false" data-tip="Gulir untuk memperbesar, tarik untuk menggeser">Skala asli</button>
+    <label data-for="scatter">Mendatar<select id="chart-x"></select></label><label data-for="scatter">Tegak<select id="chart-y"></select></label>
+    <button class="flat only shut" id="chart-shut" aria-label="Tutup bagan"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div id="chart-plot"><canvas id="chart-canvas" aria-label="Bagan perbandingan benda. Klik benda untuk mendatanginya."></canvas><div id="chart-hint" hidden></div></div>
+</section>
+<aside id="guide" aria-label="Panduan" aria-live="polite" hidden><header><b></b><i></i></header><p></p><footer><button type="button" data-skip>Lewati</button><button type="button" data-stop>Tutup</button></footer></aside>
+<button id="unhide" hidden>Tampilkan panel</button>
 
 <footer class="dock">
   <div class="start">
@@ -577,12 +644,13 @@ dl{margin:0}
     <button id="a-spin" aria-pressed="false" data-tip="Putar planet terpilih makin cepat sampai pecah"><svg class="ic"><use href="#i-spin"/></svg><span>Putar</span></button>
     <button class="t-grid" aria-pressed="false" data-tip="Grid jarak"><svg class="ic"><use href="#i-grid"/></svg><span>Grid</span></button>
     <button class="t-orbit" aria-pressed="true" data-tip="Garis orbit"><svg class="ic"><use href="#i-rings"/></svg><span>Orbit</span></button>
+    <button id="a-chart" aria-pressed="false" data-tip="Bandingkan semua benda dalam bagan"><svg class="ic"><use href="#i-chart"/></svg><span>Bagan</span></button>
     <button id="a-empty" data-to="empty" data-tip="Ruang kosong: rakit dari nol"><svg class="ic"><use href="#i-empty"/></svg><span>Kosong</span></button>
   </div>
   <div class="end">
     <button class="flat" data-sheet="sim" disabled aria-expanded="false" aria-label="Skenario" data-tip="Skenario dan aturan simulasi"><svg class="ic"><use href="#i-sim"/></svg><span>Sim</span></button>
     <button class="flat" data-sheet="view" disabled aria-expanded="false" aria-label="Tampilan" data-tip="Garis, grid, dan sabuk"><svg class="ic"><use href="#i-view"/></svg><span>View</span></button>
-    <button class="flat" data-sheet="tools" disabled aria-expanded="false" aria-label="Alat" data-tip="Laser dan meteor"><svg class="ic"><use href="#i-tools"/></svg><span>Tools</span></button>
+    <button class="flat" data-sheet="tools" disabled aria-expanded="false" aria-label="Alat" data-tip="Laser, meteor, ledakan, cincin"><svg class="ic"><use href="#i-tools"/></svg><span>Tools</span></button>
   </div>
 </footer>
 
@@ -596,6 +664,7 @@ dl{margin:0}
 <script src="laser.js"></script>
 <script src="compact.js"></script>
 <script src="belt.js"></script>
+<script src="rings.js"></script>
 <script src="satellites.js"></script>
 <script src="matter.js"></script>
 <script src="climate.js"></script>
@@ -668,6 +737,10 @@ async function start() {
   const { createDetail, KIND } = await import('./detail-view.js');
   const { createBig } = await import('./big-view.js');
   const { createSky, galaxyFrame } = await import('./sky-view.js');
+  const { createRingsView } = await import('./rings-view.js');
+  const { createChart, MEASURES } = await import('./chart-view.js');
+  const { createGuides, GUIDES } = await import('./guides.js');
+  const vault = await import('./vault.js');
 
   let cloud = null, asking = 0;       // keadaan galaksi atau piringan yang sedang tampil
 
@@ -1437,7 +1510,7 @@ async function start() {
     f.tag.remove();
     if (f.crater) impactView.waiting.delete(f.crater);
     if (!views.has(f.planet)) return;
-    writeLog(`Tahun ${fmt(f.time, 3)}: ${f.name}, atmosfer ${f.place}: ${fateText(f.entry, f.impact)}`);
+    writeLog(`Tahun ${fmt(when(f.time), 3)}: ${f.name}, atmosfer ${f.place}: ${fateText(f.entry, f.impact)}`);
     startBurst({ id: f.planet, text: `${f.name}: ${fateText(f.entry, f.impact)}`, spot: f.show.at.clone().multiplyScalar(f.v.base) });
     showRate();
   }
@@ -1560,7 +1633,7 @@ async function start() {
   $('preset').onclick = e => { const id = e.target.closest('button')?.dataset.id; if (id) goPreset(id); };
 
   function reset() {
-    stopCloud();
+    stopCloud(); setSurface(null); ringsView.clear(scene);
     setHand(null); stopSpinTest();
     sim.tug = null;
     lags.clear(); signs.clear(); clearSigns();
@@ -1572,8 +1645,10 @@ async function start() {
     born.clear();
     for (const b of preset.bodies) if (b.look) looks.set(b.id, { kind: b.look, color: b.color, world: b.world });
     for (const m of preset.satellites ?? []) if (m.world) looks.set(m.id, { kind: 'world', world: m.world });
+    sim.gain = sim.arrow = 1;
     Physics.loadSystem(sim, preset);
-    now = 0;
+    now = 0; clock = { base: 0, at: 0 };
+    setGain(1, false); setTimer(0);
     spawned.clear();
     locked.clear();
     for (const b of preset.bodies) if (b.tidallyLocked) locked.add(b.id);
@@ -1631,7 +1706,7 @@ async function start() {
     while ($('log').children.length > 8) $('log').lastChild.remove();
   }
   // Fragmen tampil sebagai batu di InstancedMesh yang sama dengan sabuk asteroid.
-  sim.onFree = ({ body, time }) => { merged = true; writeLog(`Tahun ${fmt(time, 3)}: ${body.name} lepas dari planetnya`); };
+  sim.onFree = ({ body, time }) => { merged = true; writeLog(`Tahun ${fmt(when(time), 3)}: ${body.name} lepas dari planetnya`); };
   sim.onBreak = ({ body, fragments, time }) => {
     merged = true;
     const color = views.get(body.id)?.trail?.color ?? new THREE.Color(0xffa64d);
@@ -1640,7 +1715,7 @@ async function start() {
     for (const id of fragments) looks.set(id, { kind: 'belt', color: color.clone().lerp(new THREE.Color(0xb8aca0), .35) });
     const crash = crashes.find(c => c.id === body.id);
     if (crash) crash.text += ', lalu pecah'; else crashes.push({ id: body.id, text: `${body.name} pecah` });
-    writeLog(`Tahun ${fmt(time, 3)}: ${body.name} berputar melewati ambang kohesi dan melepas ${fragments.length} fragmen`);
+    writeLog(`Tahun ${fmt(when(time), 3)}: ${body.name} berputar melewati ambang kohesi dan melepas ${fragments.length} fragmen`);
   };
   function setImpacts(on) {
     $('effects').value = on ? 'on' : 'off';
@@ -1685,7 +1760,7 @@ async function start() {
       if (!crashes.some(c => c.id === kept.id)) crashes.push({ id: kept.id, text, dim: true });   // planet dan satelitnya: satu label
       $('hits').textContent = ++hits;
       spawned.delete(lost.id);
-      return writeLog(`Tahun ${fmt(time, 3)}: ${text}`);
+      return writeLog(`Tahun ${fmt(when(time), 3)}: ${text}`);
     }
     if (impact?.molten) kept.burns = null;        // seluruh permukaan meleleh, bekas laser hilang
     const quiet = !!impact && lost.fragment && (lost.from === kept.id || kept.fragment || isLit(kept));   // jatuh lagi ke induknya: kilatan kecil saja
@@ -1695,7 +1770,7 @@ async function start() {
     for (const id of impact?.pieces ?? []) looks.set(id, { kind: 'belt', color: color.clone().lerp(new THREE.Color(0xff7a3a), .5) });
     $('hits').textContent = ++hits;
     spawned.delete(lost.id);
-    if (!quiet) writeLog(`Tahun ${fmt(time, 3)}: ${met}` + (impact ? `, ${outcome(impact)}` : ` pada ${Units.speed(speed, unit.length)} dan bergabung`));
+    if (!quiet) writeLog(`Tahun ${fmt(when(time), 3)}: ${met}` + (impact ? `, ${outcome(impact)}` : ` pada ${Units.speed(speed, unit.length)} dan bergabung`));
   };
 
   function afterMerges() {
@@ -1707,17 +1782,22 @@ async function start() {
     for (const id of overweight.splice(0)) detonate(id);
   }
   let rate = RATE_START, subSteps = 0;
+  // Kalender. Saat waktu mundur, jam engine tetap maju tetapi tanggalnya berjalan ke belakang.
+  let clock = { base: 0, at: 0 };
+  const when = t => clock.base + sim.arrow * (t - clock.at);
+  let stopAt = null, weathering = true;  // pengatur waktu; iklim berjalan
   function advanceDays(days) {
     const before = sim.subSteps, limit = performance.now() + FRAME_BUDGET;
-    const target = now + days / Physics.DAYS_PER_YEAR, start = now;
+    const target = Math.min(now + days / Physics.DAYS_PER_YEAR, stopAt ?? Infinity), start = now;
     sim.advanceTo(target, recordTrail, () => performance.now() > limit);
     now = Math.min(target, sim.time);
-    for (const b of sim.bodies) if (b.compact) Compact.age(b, now - start);   // rem magnetik pulsar
+    if (sim.arrow > 0) for (const b of sim.bodies) if (b.compact) Compact.age(b, now - start);   // rem magnetik pulsar
     sim.bodies.forEach((b, i) => { if (!b.fragment && !views.get(b.id)?.rock) lags.set(b.id, (lags.get(b.id) ?? 0) + (1 - Relativity.rate(sim, i)) * (now - start)); });
-    runClimate();
+    if (weathering) runClimate();
     subSteps = Math.max(subSteps, sim.subSteps - before);
     afterMerges();
     if (!sim.tug) maxErr = Math.max(maxErr, e0 ? Math.abs((sim.energy() - e0) / e0) : 0);
+    if (stopAt !== null && now >= stopAt - 1e-9) { setTimer(0); setPlaying(false); say('Waktunya habis, simulasi berhenti.'); }
   }
   const paceOf = f => Math.min(rate, f.show.pace / 86400);      // hari simulasi per detik nyata selama fireball
   // Satu dt engine 0,37 hari. Pada Time Scale yang sangat lambat, waktu dipercepat
@@ -1741,9 +1821,9 @@ async function start() {
     if (cloud) return showCloud();
     const [sun, earth] = ['sun', 'earth'].map(id => sim.bodies.findIndex(b => b.id === id));
     // Skenario Tata Surya memakai posisi J2000, jadi waktunya punya tanggal sungguhan.
-    const day = preset.base ? new Date(EPOCH + now * Physics.DAYS_PER_YEAR * 864e5) : null, dated = day && !isNaN(day);
-    $('date').textContent = dated ? DATE.format(day) : `Tahun ${fmt(now, 2)}`;
-    $('years').textContent = dated ? (rate < 2 ? `pukul ${CLOCK.format(day)}` : `+${fmt(now, 2)} tahun`) : `${fmt(now * Physics.DAYS_PER_YEAR, 0)} hari`;
+    const day = preset.base ? new Date(EPOCH + when(now) * Physics.DAYS_PER_YEAR * 864e5) : null, dated = day && !isNaN(day);
+    $('date').textContent = dated ? DATE.format(day) : `Tahun ${fmt(when(now), 2)}`;
+    $('years').textContent = dated ? (rate < 2 ? `pukul ${CLOCK.format(day)}` : `${when(now) < 0 ? '−' : '+'}${fmt(Math.abs(when(now)), 2)} tahun`) : `${fmt(when(now) * Physics.DAYS_PER_YEAR, 0)} hari`;
     $('dist').textContent = sun >= 0 && earth >= 0 ? Units.distance(sim.distance(sun, earth), unit.length, 5) : '–';
     if (subSteps) $('sub').textContent = subSteps;
     const k = maxErr && Math.floor(Math.log10(maxErr));
@@ -1770,8 +1850,9 @@ async function start() {
   function showRate() {
     if (cloud) { $('rate').textContent = cloudRate(); return $('scale').setAttribute('aria-valuetext', cloudRate()); }
     const f = slowFire(), text = rateLabel(laserPace() ?? (f ? paceOf(f) : rate)) + '/detik';
+
     $('scale').setAttribute('aria-valuetext', text);
-    $('rate').textContent = text;
+    $('rate').textContent = (sim.arrow < 0 ? '−' : '') + text;
   }
   $('scale').oninput = e => cloud ? setCloudRate(cloud.pace[0] * (cloud.pace[1] / cloud.pace[0]) ** +e.target.value) : setRate(RATE_MIN * Math.exp(e.target.value * ratio));
 
@@ -1805,6 +1886,10 @@ async function start() {
     if (e.target.closest?.('button, summary, select') || e.repeat) return;
     if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
     if (e.code === 'KeyR') $('reset').click();
+    if (e.code === 'KeyC' && !cloud) setChart(!chart);
+    if (e.code === 'KeyB' && !cloud) reverseTime();
+    if (e.code === 'KeyP') photo();
+    if (e.code === 'KeyU') hideUi(!bare);
   });
 
   // ---------- Ukuran dan kamera ----------
@@ -1897,6 +1982,7 @@ async function start() {
     anchor.copy(at);
     controls.target.add(shift);
     camera.position.add(shift);
+    rideSurface();
   }
 
   // ---------- Mode fokus ----------
@@ -1977,7 +2063,7 @@ async function start() {
     setRate(Math.min(home.rate, least * Physics.DAYS_PER_YEAR / 6), false);
     home.slowed = rate;
   }
-  const turnTime = (mass, p, v) => { const o = Belt.ellipse(Physics.G * mass, p, v); return o ? 2 * Math.PI / o.rate : Infinity; };
+  const turnTime = (mass, p, v) => { const o = Belt.ellipse(Physics.G * sim.gain * mass, p, v); return o ? 2 * Math.PI / o.rate : Infinity; };
   function leaveFocus() {
     if (home.slowed !== null && rate === home.slowed) setRate(home.rate);
     focus = null;
@@ -2081,7 +2167,7 @@ async function start() {
       if (px > (v.host ? 7 : 45) && v.look && !v.fine) wanted = v;    // didekati secara manual
       if (v.tag) v.tag.style.opacity = shown;
       if (!v.tag) continue;
-      if (v.mute?.tag) { v.tag.style.visibility = 'hidden'; continue; }
+      if (v.mute?.tag || !names) { v.tag.style.visibility = 'hidden'; continue; }
       const half = v.tag.textContent.length * 3.8 + 3;
       const hit = boxes.some(b => Math.abs(b.x - x) < b.half + half && Math.abs(b.y - y) < 21);
       v.tag.style.visibility = depth <= 0 || hit ? 'hidden' : 'visible';
@@ -2114,12 +2200,21 @@ async function start() {
   const HINTS = {
     still: 'Klik untuk menaruhnya diam.',
     launch: 'Tekan, tarik ke arah gerak, lepas.' };
+  let rolled = null;                   // planet acak berikutnya
+  function rollPlanet() {
+    for (let n = 0; n < 40; n++) {
+      const s = Planetary.make({ seed: newSeed(), star: 'any', layout: 'any', reach: r => r }), list = s.bodies.filter(b => b.world), b = list[Math.floor(Math.random() * list.length)];
+      if (b) return { world: b.world, made: s.made[b.id], color: b.color, body: { name: WORLD_TYPES[b.world.kind][0], mass: b.massSolar, radius: b.radiusAu, air: b.atmosphere, cohesion: b.cohesionPa, spin: Physics.spinFrom(b.rotationHours, b.axialTiltDeg) } };
+    }
+    return { body: KINDS.planet };
+  }
   let spawning = null;                 // isi katalog yang sedang ditaruh
   let placing = 'launch';              // cara menaruh: 'still' | 'launch'
   let thrown = null;                   // laju lempar yang diketik, AU/tahun; null = ikut tarikan
   const SOLAR = presets.find(p => p.base === 'solar-system.json'), KNOWN = new Map([...SOLAR.bodies, ...SOLAR.satellites].map(b => [b.id, b]));
   for (const x of CATALOG.items) x.name ??= KNOWN.get(x.of).name;
   function itemBody(x) {
+    if (x.random) return (rolled ??= rollPlanet()).body;
     if (x.kind) return KINDS[x.kind];
     if (x.star) {
       const { m0, stage, part, dwarf, cool } = x.star, seg = stage && Stellar.track(m0).segs.find(s => s.k === stage);
@@ -2143,7 +2238,7 @@ async function start() {
       let d = 0, u = 0;
       for (let k = 0; k < 3; k++) { d += (sim.pos[3 * j + k] - c[k]) ** 2; u += (sim.vel[3 * j + k] - c[k + 3]) ** 2; }
       d = Math.sqrt(d);
-      const a = 1 / (2 / d - u / (Physics.G * (M + sim.bodies[j].mass)));
+      const a = 1 / (2 / d - u / (Physics.G * sim.gain * (M + sim.bodies[j].mass)));
       return [d, a > 0 ? a : d];
     };
     const inside = x => { const t = Math.min(1, Math.max(0, (.95 - x) / .25)); return t * t * (3 - 2 * t); }, [d, a] = size(i);
@@ -2166,7 +2261,7 @@ async function start() {
   // Elips benda i terhadap pusatnya `c` (dari centerOf); null bila tidak terikat.
   function pathOf(i, c) {
     const g = sim.bodies[i].host ? { mass: sim.bodies[i].mass, pos: posOf(i), vel: velOf(i) } : groupOf(i);
-    return Belt.ellipse(Physics.G * (c.mass + g.mass), minus(g.pos, c.pos), minus(g.vel, c.vel));
+    return Belt.ellipse(Physics.G * sim.gain * (c.mass + g.mass), minus(g.pos, c.pos), minus(g.vel, c.vel));
   }
   // Pusat orbit benda i (atau benda baru, i = -1): planet induknya, atau pusat massa
   // semua benda berat lain, misalnya satu bintang atau kedua bintang ganda.
@@ -2181,7 +2276,7 @@ async function start() {
   // Laju orbit melingkar di titik itu. Hanya untuk petunjuk; tidak pernah diterapkan.
   function circleSpeed(from, mass) {
     const c = centerOf(-1), d = c && Math.hypot(...minus(from, c.pos));
-    return d ? Physics.circularSpeed(c.mass + mass, d, sim.eps2) : 0;
+    return d ? Physics.circularSpeed(c.mass + mass, d, sim.eps2) * Math.sqrt(sim.gain) : 0;
   }
   const hillOf = i => { const c = centerOf(i); return c ? Math.hypot(...minus(posOf(i), c.pos)) * Math.cbrt(sim.bodies[i].mass / (3 * c.mass)) : 400 * sim.bodies[i].radius; };
   // Jarak satelit digambar dimampatkan (moonStretch). Ini kebalikannya: dari jarak di
@@ -2231,7 +2326,7 @@ async function start() {
   function aimBody() {
     const { from, to, item, near } = aim, body = itemBody(item);
     if (near) {
-      const i = indexOf(near.body.id), pull = near.to ? minus(near.to, near.rel) : [0, 0, 0], v = Math.hypot(...pull), c = Math.sqrt(Physics.G * (near.body.mass + body.mass) / near.d);
+      const i = indexOf(near.body.id), pull = near.to ? minus(near.to, near.rel) : [0, 0, 0], v = Math.hypot(...pull), c = Math.sqrt(Physics.G * sim.gain * (near.body.mass + body.mass) / near.d);
       const size = placing !== 'launch' || !v ? 0 : thrown !== null ? thrown : Math.min(6 * c, c * v / near.d), dv = pull.map(x => v ? x / v * size : 0);
       return { ...body, host: near.body.id, pos: posOf(i).map((x, k) => x + near.rel[k]), vel: velOf(i).map((x, k) => x + dv[k]), dv, c };
     }
@@ -2267,7 +2362,7 @@ async function start() {
     line.style.visibility = Math.hypot(x2 - x1, y2 - y1) > 6 ? 'visible' : 'hidden';
     const box = $('speed');
     if (near) {
-      const o = Belt.ellipse(Physics.G * (near.body.mass + body.mass), near.rel, body.dv), a = o && Math.hypot(...o.A), v = Math.hypot(...body.dv);
+      const o = Belt.ellipse(Physics.G * sim.gain * (near.body.mass + body.mass), near.rel, body.dv), a = o && Math.hypot(...o.A), v = Math.hypot(...body.dv);
       const fate = !o ? `akan lepas dari ${near.body.name}` : a * (1 - o.e) < near.body.radius + body.radius ? `akan jatuh ke ${near.body.name}` : `mengitari ${near.body.name}`;
       box.innerText = `${v ? speed(v) : 'Diam'}, ${fate}\nmelingkar: ${speed(body.c)}`;
     } else {
@@ -2398,9 +2493,11 @@ async function start() {
     checkpoint(`tambah ${body.name}`);
     const n = ++serial, id = 'spawn-' + n, host = sim.bodies[indexOf(body.host)];
     spawned.add(id);
-    looks.set(id, { kind: item.star ? 'star' : item.kind, of: item.of, color: item.color ?? PLANET[item.of]?.trail ?? PLANET[item.of]?.tint ?? SPAWN_COLORS[(n - 1) % SPAWN_COLORS.length] });
+    if (item.random && rolled?.world) looks.set(id, { kind: 'world', world: rolled.world, made: rolled.made, color: rolled.color });
+    else looks.set(id, { kind: item.star ? 'star' : item.random ? 'planet' : item.kind, of: item.of, color: item.color ?? PLANET[item.of]?.trail ?? PLANET[item.of]?.tint ?? SPAWN_COLORS[(n - 1) % SPAWN_COLORS.length] });
     Physics.launch(sim, { ...body, id, name: `${body.name} ${n}` }, host ? sim.time : now);  // array N-body yang sama
     if (body.star) sim.bodies.at(-1).star = body.star;
+    if (item.random) rolled = null;
     bodiesChanged();
     if (!playing) $('note').textContent = 'Tekan Play untuk menjalankan.';
   }
@@ -2467,6 +2564,9 @@ async function start() {
 
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
+    if (bare) return hideUi(false);
+    if (chart) return setChart(false);
+    if (tool === 'blast') return setTool(null);
     if (laser.on) return laser.down ? stopLaser() : setLaser(false);
     if (aim) return cancelAim();
     if (hand) return setHand(null);
@@ -2525,6 +2625,7 @@ async function start() {
   function openSheet(name) {
     if (name !== 'add' && spawning) setSpawning(null);
     if (name !== 'tools') setTool(null);
+    if (name && chart) setChart(false);
     sheet = name;
     for (const el of document.querySelectorAll('.sheet')) el.hidden = el.id !== 's-' + name;
     for (const el of document.querySelectorAll('[data-sheet]')) el.setAttribute('aria-expanded', el.dataset.sheet === name);
@@ -2597,7 +2698,7 @@ async function start() {
     tucked = false;
     if (rock) forecastAgain();        // garis fragmen hanya ada selama dipilih
     $('ring').hidden = !id;
-    showAir();
+    showAir(); showRing();
     if (!id) return showPanel();
     $('who').textContent = $('untuck-name').textContent = sim.bodies[indexOf(id)].name;
     field('radius').disabled = !!sim.bodies[indexOf(id)]?.compact;   // mengikuti massa
@@ -2711,6 +2812,8 @@ async function start() {
     $('own-orbit').disabled = !orbitLines;
     $('own-axis').setAttribute('aria-pressed', axis);
     $('own-axis').disabled = !(Physics.spinRate(b) > 0);
+    $('own-surface').setAttribute('aria-pressed', surface?.id === selected);
+    $('own-surface').disabled = !v.ball || !(omegaOf(b) > 0);
   }
   let axis = false;                    // garis sumbu putar benda terpilih
   for (const k of ['tag', 'trail', 'orbit']) $('own-' + k).onclick = () => { const v = views.get(selected); if (!v) return; v.mute = { ...v.mute, [k]: !v.mute?.[k] }; checkPage(); };
@@ -2900,7 +3003,7 @@ async function start() {
   // Komposisi menempel pada benda sebagai b.matter; engine tidak membacanya. Tukar
   // bahan hanya mengubah radius lewat Physics.edit (massa dan momentum sudut tetap).
   // Iklim dihitung climate.js untuk planet dan satelit, mengikuti waktu simulasi.
-  const madeOf = b => preset.made?.[b.id] ?? MADE[skinOf(b.id)];
+  const madeOf = b => looks.get(b.id)?.made ?? preset.made?.[b.id] ?? MADE[skinOf(b.id)];
   const matterOf = b => b.matter ??= madeOf(b) ? Matter.normal(madeOf(b).matter) : Matter.guess(b.mass, b.radius);
   function mixMatter(kept, lost, pieces = []) {
     if (kept.compact) return;
@@ -2932,12 +3035,12 @@ async function start() {
     const me = rootOf(b), lit = sim.bodies.map((x, j) => j).filter(j => j !== me && isLit(sim.bodies[j]));
     if (me < 0 || !lit.length) return null;
     const mass = lit.reduce((s, j) => s + sim.bodies[j].mass, 0), mid = f => [0, 1, 2].map(k => lit.reduce((s, j) => s + sim.bodies[j].mass * f(j)[k], 0) / mass);
-    const p = minus(posOf(me), mid(posOf)), v = minus(velOf(me), mid(velOf)), path = Climate.kepler(Physics.G * (mass + sim.bodies[me].mass), p, v);
-    return { path, normal: unitOf(crossOf(p, v)), light: lit.reduce((s, j) => s + lightOf(sim.bodies[j]), 0) };
+    const p = minus(posOf(me), mid(posOf)), v = minus(velOf(me), mid(velOf)), path = Climate.kepler(Physics.G * sim.gain * (mass + sim.bodies[me].mass), p, v);
+    return { path, normal: unitOf(crossOf(p, v).map(x => x * sim.arrow)), light: lit.reduce((s, j) => s + lightOf(sim.bodies[j]), 0) };
   }
   function poleOf(b, normal) {
     const host = locked.has(b.id) && hostOf(b);
-    if (host) { const i = indexOf(b.id), h = indexOf(host.id); return unitOf(crossOf(minus(posOf(i), posOf(h)), minus(velOf(i), velOf(h)))); }   // terkunci: kutubnya tegak lurus orbit
+    if (host) { const i = indexOf(b.id), h = indexOf(host.id); return unitOf(crossOf(minus(posOf(i), posOf(h)), minus(velOf(i), velOf(h))).map(x => x * sim.arrow)); }   // terkunci: kutubnya tegak lurus orbit
     return !locked.has(b.id) && Physics.spinRate(b) ? unitOf(b.spin) : normal ?? orbitOf(b)?.normal ?? [0, 0, 1];
   }
   // Putaran sebenarnya (rad/tahun): benda terkunci berputar sekali tiap orbit.
@@ -2976,7 +3079,7 @@ async function start() {
   const rushPace = T => T > 320 ? 12 : 1.5;              // perubahan suhu (K) per giliran: cukup pelan untuk dilihat
   function causesOf(b, c) {
     const o = orbitOf(b), suns = sunsOf(b), p = o?.path, L = o?.light ?? 0;
-    const near = p ? Math.hypot(...p.at(0)) : 0, a = p ? Math.cbrt((p.year / (2 * Math.PI)) ** 2 * Physics.G * (sim.bodies.reduce((s, x) => s + (isLit(x) ? x.mass : 0), 0))) : 0;
+    const near = p ? Math.hypot(...p.at(0)) : 0, a = p ? Math.cbrt((p.year / (2 * Math.PI)) ** 2 * Physics.G * sim.gain * (sim.bodies.reduce((s, x) => s + (isLit(x) ? x.mass : 0), 0))) : 0;
     const flux = p && near ? L / (a * a) : suns.reduce((s, x) => s + x.flux, 0), pole = poleOf(b, o?.normal);
     return { flux, omega: omegaOf(b), mass: b.mass, matter: b.matter, ghg: c.s.ghg, pressure: c.s.pressure, tilt: o ? pole.reduce((s, x, k) => s + x * o.normal[k], 0) : 1 };
   }
@@ -2984,7 +3087,7 @@ async function start() {
   const changed = (x, y) => x.matter !== y.matter || x.ghg !== y.ghg || x.pressure !== y.pressure || apart(x.flux, y.flux, .04) || apart(x.omega, y.omega, .05) || apart(x.mass, y.mass, .02) || Math.abs(x.tilt - y.tilt) > .02;
   let lastRush = 0;
   function rushClimate(ms) {
-    if (ms - lastRush < RUSH_MS) return;
+    if (!weathering || ms - lastRush < RUSH_MS) return;
     lastRush = ms;
     const until = performance.now() + 5, mean = s => s.T.reduce((x, y) => x + y, 0) / Climate.N;
     const list = [...climates].sort(([a], [b]) => (b === selected || b === focus) - (a === selected || a === focus));
@@ -3322,6 +3425,7 @@ async function start() {
       const d = Math.hypot(v.screen.x - x, v.screen.y - y) - v.screen.r;
       if (d < slack && d < score) { best = id; score = d; }
     }
+    if (tool === 'blast') return best && blowUp(best);
     select(best);
     if (best) focusOn(best);
   });
@@ -3399,15 +3503,21 @@ async function start() {
   $('beam-size').onchange = e => { laser.size = +e.target.value; autoPower(); };
   // Laci Alat: laser (tiga cara) atau meteor. Memilih alat yang sama melepasnya.
   let tool = null;
+  const isBeam = name => ['heat', 'ablate', 'push'].includes(name);
   function setTool(name) {
     if (name && sheet !== 'tools') openSheet('tools');
     tool = name;
-    const beam = name && name !== 'meteor';
+    const beam = isBeam(name);
     if (beam) { stopLaser(); laser.mode = name; if (laser.on) autoPower(); }
     if (!!beam !== laser.on) setLaser(!!beam);
     for (const el of $('tools').children) el.setAttribute('aria-pressed', el.dataset.tool === name);
     $('laser-box').hidden = !beam;
     $('meteor-box').hidden = name !== 'meteor';
+    $('blast-box').hidden = name !== 'blast';
+    $('ring-box').hidden = name !== 'ring';
+    view.classList.toggle('blasting', name === 'blast');
+    if (name === 'blast') { if (spawning) setSpawning(null); setHand(null); }
+    showRing();
     planned = '';
     showAir();
   }
@@ -3424,7 +3534,7 @@ async function start() {
     if (on) { setPower(laser.power); autoPower(); }
     if (on && !laser.show) { laser.show = createLaserView({ THREE, calm }); scene.add(laser.show.group); }
     if (!on && laser.show) { disposeObject(laser.show.group); laser.show = null; }
-    if (on !== (!!tool && tool !== 'meteor')) setTool(on ? laser.mode : null);
+    if (on !== isBeam(tool)) setTool(on ? laser.mode : null);
   }
 
   const pointer = e => { const b = canvas.getBoundingClientRect(); return { id: e.pointerId, x: e.clientX - b.left, y: e.clientY - b.top, touch: e.pointerType === 'touch', moved: true }; };
@@ -3453,7 +3563,7 @@ async function start() {
   function finishShot({ id, name, mode, start, lost, dv }) {
     const b = targetOf(id);
     if (!b) return;
-    const v = Math.hypot(...dv), when = `Tahun ${fmt(now, 3)}: laser`;
+    const v = Math.hypot(...dv), when = `Tahun ${fmt(when(now), 3)}: laser`;
     if (lost) writeLog(`${when} mengikis ${inMass(lost)} (${Units.number(100 * lost / start, 2)}%) dari ${name}`);
     else if (mode === 'push' && v) writeLog(`${when} mendorong ${name}, kecepatan berubah ${inSpeed(v)}`);
     if (lost) bodiesChanged(); else if (v) { forecastAgain(); spanTrails(); }
@@ -3462,7 +3572,7 @@ async function start() {
     const { id, name } = laser.gone;
     laser.gone = laser.sum = null;
     stopLaser();
-    writeLog(`Tahun ${fmt(now, 3)}: ${name} habis menguap oleh laser`);
+    writeLog(`Tahun ${fmt(when(now), 3)}: ${name} habis menguap oleh laser`);
     say(`${name} habis menguap.`);
     if (indexOf(id) >= 0) removeBody(id);
   }
@@ -3511,7 +3621,7 @@ async function start() {
     {
       const before = b.mass + got.lost, after = b.mass;
       b.mass = before; const e1 = sim.energy();
-      b.mass = after; sim.vel.set(v1, 3 * i);
+      b.mass = after; sim.jolt(b.id, minus(v1, v0)); sim.vel.set(v1, 3 * i);
       if (got.lost) sim.computeAcc();
       e0 += sim.energy() - e1;
     }
@@ -3626,7 +3736,7 @@ async function start() {
 
   const white = new THREE.Color(0xffffff), pathColor = new THREE.Color(), prior = new THREE.Vector3(), next = new THREE.Vector3();
   function drawForecast() {
-    for (const v of views.values()) if (v.trail) { v.trail.line.material.opacity = (ahead ? .3 : .75) * (1 - iso); v.trail.line.visible = !v.noTrail && !v.mute?.trail && iso < 1; }  // jejak meredup
+    for (const v of views.values()) if (v.trail) { v.trail.line.material.opacity = (ahead ? .3 : .75) * (1 - iso); v.trail.line.visible = !v.noTrail && trails && !v.mute?.trail && iso < 1; }  // jejak meredup
     if (!ahead) return;
     ahead.visible = iso < 1;
     ahead.material.opacity = 1 - iso;
@@ -3642,7 +3752,7 @@ async function start() {
     for (const [id, t] of forecast.tracks) {
       const v = views.get(id), count = Math.min(t.count, t.show);
       if (!v) continue;
-      pathColor.copy(v.trail?.color ?? white).lerp(white, .45);
+      pathColor.copy(v.paint ?? v.trail?.color ?? white).lerp(white, .45);
       prior.copy(v.group.position);                   // garis selalu berawal di benda
       const total = count + (t.end && count === t.count ? 1 : 0);
       for (let j = 0; j < total && n + 2 <= PATH_MAX; j++) {
@@ -3696,8 +3806,8 @@ async function start() {
       const turns = years > 0 && seconds > 0 ? w / (2 * Math.PI) * years / seconds * (v.pace ?? 1) : 0;
       const angle = 2 * Math.PI * Math.min(seconds, .1) * turns / (1 + turns / SHOWN_TURNS);
       if (w) toScene(b.spin, axis3).normalize(); else axis3.copy(UP);
-      if (v.rock) { if (angle) v.rock.turn.premultiply(about.setFromAxisAngle(axis3, angle)); continue; }
-      v.angle = ((v.angle ?? 2.2) + angle) % (2 * Math.PI);
+      if (v.rock) { if (angle) v.rock.turn.premultiply(about.setFromAxisAngle(axis3, angle * sim.arrow)); continue; }
+      v.angle = ((v.angle ?? 2.2) + angle * sim.arrow) % (2 * Math.PI);
       v.ring?.quaternion.setFromUnitVectors(UP, axis3);
       v.ball.quaternion.setFromUnitVectors(UP, axis3).multiply(about.setFromAxisAngle(UP, v.angle));
     }
@@ -3745,7 +3855,7 @@ async function start() {
       pull.copy(views.get(sim.bodies[by].id).group.position).sub(v.group.position).normalize();
       if (locked.has(b.id)) {          // bujur 0 menghadap penarik, kutub tegak lurus orbit
         for (let k = 0; k < 3; k++) { rel[k] = sim.pos[3 * i + k] - sim.pos[3 * by + k]; relV[k] = sim.vel[3 * i + k] - sim.vel[3 * by + k]; }
-        const axis = toScene([rel[1] * relV[2] - rel[2] * relV[1], rel[2] * relV[0] - rel[0] * relV[2], rel[0] * relV[1] - rel[1] * relV[0]], v.axis ??= new THREE.Vector3());
+        const axis = toScene([rel[1] * relV[2] - rel[2] * relV[1], rel[2] * relV[0] - rel[0] * relV[2], rel[0] * relV[1] - rel[1] * relV[0]], v.axis ??= new THREE.Vector3()).multiplyScalar(sim.arrow);
         axis.addScaledVector(pull, -axis.dot(pull));
         if (axis.lengthSq() > 0) {
           v.held = true;
@@ -3888,9 +3998,12 @@ async function start() {
     let n = 0;
     // Titik garis relatif terhadap pusat pandang, supaya float32 cukup teliti dari dekat.
     const base = orbitLines.position.copy(controls.target);
-    const trace = (o, tint, center, host, alpha) => {
+    const trace = (o, tint, center, host, alpha, mu) => {
       if (!o) return;
-      const put = () => { vec.toArray(position.array, 3 * n); color.array.set([tint.r, tint.g, tint.b, alpha], 4 * n++); };
+      // Warna menurut laju atau percepatan berubah sepanjang elips: paling cepat di titik terdekat.
+      const along = painting && o.e < 1 && { speed: r => Math.sqrt(Math.max(0, mu * (2 / r - 1 / Math.hypot(...o.A)))), pull: r => mu / (r * r) }[painting];
+      const put = () => {
+        if (along) tint = scaleColor(along(Math.hypot(...point)), lineTint); vec.toArray(position.array, 3 * n); color.array.set([tint.r, tint.g, tint.b, alpha], 4 * n++); };
       for (let s = 0; s <= ORBIT_STEPS; s++) {
         const E = o.E + 2 * Math.PI * s / ORBIT_STEPS, x = Math.cos(E) - o.e, y = Math.sin(E);
         for (let k = 0; k < 3; k++) point[k] = o.A[k] * x + o.B[k] * y;
@@ -3904,13 +4017,13 @@ async function start() {
     sim.bodies.forEach((b, i) => {
       const v = views.get(b.id), host = v.host && hostOf(b), h = host ? sim.bodies.indexOf(host) : -1;
       if (v.rock || v.mute?.orbit || b.mass >= least || looks.get(b.id)?.kind === 'meteor' && b.id !== selected) return;
-      const alpha = host ? v.shown : 1 - iso;
+      const alpha = host ? v.shown : 1 - iso, own = v.paint ?? v.trail?.color ?? moonLine;
       if (!(alpha > .01) || n + 2 * ORBIT_STEPS > position.count) return;
-      if (host) return trace(Belt.ellipse(Physics.G * (host.mass + b.mass), minus(posOf(i), posOf(h)), minus(velOf(i), velOf(h))), v.trail?.color ?? moonLine, views.get(host.id).group.position, host, alpha);
+      if (host) return trace(Belt.ellipse(Physics.G * sim.gain * (host.mass + b.mass), minus(posOf(i), posOf(h)), minus(velOf(i), velOf(h))), own, views.get(host.id).group.position, host, alpha, Physics.G * sim.gain * (host.mass + b.mass));
       const c = centerOf(i);
       hub.set(0, 0, 0);                // pusatnya di gambar, dari posisi yang sudah dihaluskan antar-langkah
       for (const [j, m] of c.pull) hub.addScaledVector(views.get(sim.bodies[j].id).group.position, m / c.mass);
-      trace(pathOf(i, c), v.trail?.color ?? moonLine, hub, null, alpha);
+      trace(pathOf(i, c), own, hub, null, alpha, Physics.G * sim.gain * (c.mass + b.mass));
     });
     for (const a of [position, color]) { a.clearUpdateRanges(); a.addUpdateRange(0, a.itemSize * n); a.needsUpdate = true; }
     orbitLines.geometry.setDrawRange(0, n);
@@ -3990,22 +4103,26 @@ async function start() {
   const lens2 = new THREE.PerspectiveCamera(28, 2.5, .1, 100), shotFrom = new THREE.Vector3();
   let shotAt = 0, shotOf = null;
   function drawShot(ms) {
-    const el = $('shot'), v = views.get(selected);
-    if (!v || !el.offsetWidth || ms - shotAt < 100 && shotOf === selected || flight && ms - shotAt < 250) return;
+    const el = $('shot');
+    if (!views.has(selected) || !el.offsetWidth || ms - shotAt < 100 && shotOf === selected || flight && ms - shotAt < 250) return;
     shotAt = ms; shotOf = selected;
-    const main = renderer.domElement, q = renderer.getPixelRatio(), w = Math.min(main.width, Math.round(el.offsetWidth * q)), h = Math.min(main.height, Math.round(el.offsetHeight * q)), g = el.getContext('2d');
+    shoot(selected, el);
+  }
+  // Gambar satu benda ke kanvas `el`. Mengembalikan setengah tinggi gambar dalam radius benda itu.
+  function shoot(id, el) {
+    const v = views.get(id), main = renderer.domElement, q = renderer.getPixelRatio(), w = Math.min(main.width, Math.round((el.side ?? el.offsetWidth) * q)), h = Math.min(main.height, Math.round((el.side ?? el.offsetHeight) * q)), g = el.getContext('2d');
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     if (v.hole || v.rock) {              // tanpa mesh sendiri
       g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#eaeaea'; g.lineWidth = 1.5 * q; g.fillStyle = v.rock ? '#8d8d86' : '#000';
       g.beginPath(); g.arc(w / 2, h / 2, h * (v.rock ? .12 : .26), 0, 7); g.fill(); if (v.hole) g.stroke();
-      return;
+      return v.rock ? 1 / .24 : 1 / .52;
     }
     const off = scene.children.filter(o => o !== v.group && !o.isLight && o.visible), shown = v.group.visible, scale = v.group.scale.x, tiny = !(v.shown > .5);
     for (const o of off) o.visible = false;
     v.group.visible = true;
     if (tiny) v.group.scale.setScalar(1);
-    const r = v.base * v.group.scale.x * (v.pulsar ? 5 : v.ring ? 1.45 : v.ball ? 1.25 : 5);
+    const span = v.pulsar ? 5 : v.ring ? 1.45 : v.ball ? 1.25 : 5, r = v.base * v.group.scale.x * span;
     shotFrom.copy(starAt.value).sub(v.group.position);
     if (v.light || shotFrom.length() < 1e-3) shotFrom.set(0, 0, 1);
     shotFrom.y = 0;
@@ -4022,6 +4139,7 @@ async function start() {
     for (const o of off) o.visible = true;
     v.group.visible = shown;
     if (tiny) v.group.scale.setScalar(scale);
+    return span;
   }
 
   // ---------- Sabuk asteroid ----------
@@ -4210,7 +4328,7 @@ async function start() {
     wearStar(b, { m0: x.m0, dead: 'dwarf', age, cool: .05 });
     if (aging === id) setAging(null);
     bodiesChanged();
-    writeLog(`Tahun ${fmt(now, 3)}: ${b.name} menjadi katai putih ${Units.mass(b.mass, unit.mass, 3)}`);
+    writeLog(`Tahun ${fmt(when(now), 3)}: ${b.name} menjadi katai putih ${Units.mass(b.mass, unit.mass, 3)}`);
     $('note').textContent = '';
     say(`${b.name} kini katai putih.`);
   }
@@ -4240,7 +4358,7 @@ async function start() {
     if (b?.star?.dead !== 'dwarf') return;
     if (aging === id) setAging(null);
     burst(b, Stellar.blast('Ia', b.mass), views.get(id).size);
-    writeLog(`Tahun ${fmt(now, 3)}: ${b.name} melewati 1,4 massa Matahari dan meledak habis (supernova Ia)`);
+    writeLog(`Tahun ${fmt(when(now), 3)}: ${b.name} melewati 1,4 massa Matahari dan meledak habis (supernova Ia)`);
     say(`${b.name} terlalu berat dan meledak habis (supernova Ia).`);
     removeBody(id);
   }
@@ -4254,17 +4372,18 @@ async function start() {
     for (const b of [...sim.bodies]) if (b !== star && !b.compact && !isLit(b)) {
       const i = sim.bodies.indexOf(b), h = strike(b, posOf(i));
       if (h.gone) { gone.push(b); sim.remove(b.id); spawned.delete(b.id); continue; }
+      sim.jolt(b.id, h.dv);
       for (let k = 0; k < 3; k++) sim.vel[3 * i + k] += h.dv[k];
       if (h.u > 100) { b.heat = Math.min(5e6, (b.heat ?? 0) + h.u); if (Impacts.kind(b.mass) === 'rock' && Impacts.rise(b.heat) >= Impacts.MELT) b.craters = null; }
     }
     sim.computeAcc();
     startNova(star, wave.kind, size);
-    if (gone.length) writeLog(`Tahun ${fmt(now, 3)}: habis menguap: ${gone.length > 5 ? `${gone.length} benda` : gone.map(b => b.name).join(', ')}`);
+    if (gone.length) writeLog(`Tahun ${fmt(when(now), 3)}: habis menguap: ${gone.length > 5 ? `${gone.length} benda` : gone.map(b => b.name).join(', ')}`);
   }
   function finishBlast(b, label, log) {
     bodiesChanged();
     if (views.has(b.id)) startBurst({ id: b.id, text: label, dim: true });
-    writeLog(`Tahun ${fmt(now, 3)}: ${log}`);
+    writeLog(`Tahun ${fmt(when(now), 3)}: ${log}`);
     showNumbers();
   }
 
@@ -4498,6 +4617,7 @@ async function start() {
   function startCloud(kind) {
     const c = cloud = { kind, ...CLOUDS[kind], ...kind === 'galaxy' && gen.meet === 'ring' ? { reach: 170, from: [.8, .42, .43] } : {}, t: 0, a: null, b: null, ready: [], asked: 0, slow: 0, tags: new Map(), hidden: scene.children.filter(o => o.visible && o !== sky && !o.isLight) };
     for (const o of c.hidden) o.visible = false;
+    setChart(false);
     openSheet(sheet === 'sim' ? sheet : null);
     lockDock();
     document.body.classList.add('cloudy');
@@ -4696,14 +4816,14 @@ async function start() {
   // Salinan seluruh keadaan sebelum tiap percobaan: benda, waktu, iklim, sabuk, dan
   // pengaturannya. Hanya angka di memori biasa; tampilannya dibuat ulang oleh syncViews.
   const history = [], KEEP = 14;
-  let kept = null, stamped = { key: '', at: 0 };       // keadaan yang disimpan sendiri; penanda untuk menggabung geseran slider
+  let stamped = { key: '', at: 0 };       // penanda untuk menggabung geseran slider
   const typed = x => ArrayBuffer.isView(x) ? x.slice() : x, cloneOf = o => Object.assign(Object.create(Object.getPrototypeOf(o)), Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typed(x)])));
   const copyBody = b => ({ ...b, spin: [...b.spin], near: b.near && new Set(b.near), craters: b.craters?.map(c => impactView.carry(c, { ...c })), burns: b.burns?.map(x => ({ ...x })), disk: b.disk && { ...b.disk, births: [...b.disk.births] } });
-  const copyState = s => ({ ...s, bodies: s.bodies.map(copyBody), arrays: s.arrays.map(typed), pacing: new Map(s.pacing), belt: s.belt && cloneOf(s.belt),
+  const copyState = s => ({ ...s, bodies: s.bodies.map(copyBody), arrays: s.arrays.map(typed), pacing: new Map(s.pacing), belt: s.belt && cloneOf(s.belt), rings: s.rings.map(cloneOf), clock: { ...s.clock }, rules: { ...s.rules },
     looks: new Map(s.looks), spawned: new Set(s.spawned), locked: new Set(s.locked), born: new Map(s.born), lags: new Map(s.lags), angles: new Map(s.angles),
     climates: new Map([...s.climates].map(([id, c]) => [id, { s: cloneOf(c.s), at: c.at }])) });
   const ARRAYS = ['pos', 'vel', 'acc', 'prev', 'from'];
-  const present = label => copyState({ label, preset, now, serial, hits, steps: sim.steps, bodies: sim.bodies, arrays: ARRAYS.map(k => sim[k]), pacing: sim.pacing, belt: sim.belt, beltTurn, looks, spawned, locked, born, lags, climates,
+  const present = label => copyState({ label, preset, now, serial, hits, steps: sim.steps, bodies: sim.bodies, arrays: ARRAYS.map(k => sim[k]), pacing: sim.pacing, belt: sim.belt, rings: sim.rings, clock, rules: { gain: sim.gain, arrow: sim.arrow }, beltTurn, looks, spawned, locked, born, lags, climates,
     angles: new Map([...views].map(([id, v]) => [id, v.angle])) });
   // key: geseran beruntun pada kontrol yang sama cukup satu salinan.
   function checkpoint(label, key = '') {
@@ -4728,7 +4848,7 @@ async function start() {
     for (const [live, old] of [[spawned, s.spawned], [locked, s.locked]]) { live.clear(); for (const x of old) live.add(x); }
     sim.tug = null; sim.bodies = s.bodies; sim.steps = s.steps; sim.pacing = s.pacing;
     ARRAYS.forEach((k, i) => { sim[k] = s.arrays[i]; });
-    sim.belt = s.belt ?? null;
+    sim.belt = s.belt ?? null; sim.rings = s.rings; clock = s.clock; sim.arrow = s.rules.arrow; setTimer(0); setGain(s.rules.gain, false);
     $('belt-box').hidden = !preset.particles;
     if (sim.belt) {
       if (!beltMesh || beltMesh.instanceMatrix.count < sim.belt.count) makeBeltMesh(sim.belt.count);
@@ -4749,6 +4869,7 @@ async function start() {
     if (!s) return;
     stamped.key = '';
     restore(s);
+    undone++;
     say(`Dibatalkan: ${s.label}`);
   }
   // Kontrol di Inspector yang mengubah simulasi. Salinannya dibuat sebelum nilainya berubah.
@@ -4759,11 +4880,9 @@ async function start() {
     if (label && !el.disabled && (range ? type !== 'click' : type === 'click')) checkpoint(label, range ? id + selected : '');
   }, true);
 
-  const goPreset = id => { checkpoint('ganti skenario'); choosePreset(id); };
+  const goPreset = id => { if (chart) setChart(false); checkpoint('ganti skenario'); choosePreset(id); };
   $('go-empty').onclick = () => goPreset(EMPTY);
   $('go-solar').onclick = () => goPreset('solar');
-  $('save-state').onclick = () => { if (cloud) return; kept = present('muat keadaan'); $('load-state').disabled = false; say('Keadaan ini disimpan selama halaman terbuka.'); };
-  $('load-state').onclick = () => { if (!kept) return; checkpoint('muat keadaan'); restore(kept); say('Keadaan tersimpan dimuat.'); };
 
   // ---------- Bar aksi ----------
   function showActions() {
@@ -5043,7 +5162,7 @@ async function start() {
     $('signs').append(el);
     while ($('signs').children.length > SIGNS) $('signs').firstChild.remove();
     setTimeout(() => el.remove(), SIGN_MS);
-    writeLog(`Tahun ${fmt(now, 2)}: ${name}, ${text[0].toLowerCase() + text.slice(1)}`);
+    writeLog(`Tahun ${fmt(when(now), 2)}: ${name}, ${text[0].toLowerCase() + text.slice(1)}`);
   }
   // Rata-rata setahun, supaya musim biasa tidak dilaporkan.
   function yearlyIce(s) {
@@ -5071,6 +5190,320 @@ async function start() {
     });
     for (const s of Consequences.check(list, signs)) showSign(s);
   }
+
+  // ============================================================
+  // Aturan simulasi, bagan, cincin, ledakan, warna garis, simpan, foto, dan panduan
+  // ============================================================
+
+  // ---------- Kuat gravitasi, arah waktu, dan pengatur waktu ----------
+  // Slider: paruh kiri 0 sampai 1, paruh kanan 1 sampai 10 (logaritmik).
+  const gainOf = t => Math.abs(t - .5) < .015 ? 1 : t < .5 ? 2 * t : 10 ** (2 * t - 1), knobOf = x => x <= 1 ? x / 2 : .5 + Math.log10(x) / 2;
+  function showRules() {
+    $('gain').value = knobOf(sim.gain);
+    $('gain-say').textContent = `${fmt(sim.gain, 2).replace(/,?0+$/, '') || '0'}×`;
+    $('backward').setAttribute('aria-pressed', sim.arrow < 0);
+    $('solid').setAttribute('aria-pressed', sim.collisions);
+    $('weather').setAttribute('aria-pressed', weathering);
+  }
+  function setGain(x, live = true) {
+    if (live) {
+      sim.setGain(x);
+      e0 = sim.energy(); maxErr = 0;
+      forecastAgain(); spanTrails();
+      if (selected) refreshInspector();
+    } else sim.gain = x;
+    showRules();
+  }
+  $('gain').oninput = e => { checkpoint('gravitasi', 'gain'); setGain(gainOf(+e.target.value)); };
+  function reverseTime() {
+    checkpoint('arah waktu');
+    clock = { base: when(now), at: now };
+    sim.reverse();
+    e0 = sim.energy();
+    forecastAgain(); showRules(); showRate(); showNumbers();
+    say(sim.arrow < 0 ? 'Waktu berjalan mundur.' : 'Waktu berjalan maju lagi.');
+  }
+  $('backward').onclick = reverseTime;
+  function setTimer(days) { stopAt = days ? now + days / Physics.DAYS_PER_YEAR : null; $('timer').value = days || 0; }
+  $('timer').onchange = e => { setTimer(+e.target.value); if (stopAt !== null && !playing) setPlaying(true); };
+  $('solid').onclick = () => { sim.collisions = !sim.collisions; sim.computeAcc(); e0 = sim.energy(); maxErr = 0; forecastAgain(); showRules(); };
+  $('weather').onclick = () => { weathering = !weathering; for (const c of climates.values()) c.at = now; showRules(); };
+
+  // ---------- Yang digambar ----------
+  let names = true, trails = true;
+  $('show-names').onclick = () => { names = !names; $('show-names').setAttribute('aria-pressed', names); };
+  $('show-trails').onclick = () => { trails = !trails; $('show-trails').setAttribute('aria-pressed', trails); };
+  $('show-night').onclick = () => { const on = $('show-night').getAttribute('aria-pressed') !== 'true'; fill.intensity = on ? 3 : .75; $('show-night').setAttribute('aria-pressed', on); };
+
+  // Warna garis menurut besaran: satu rona biru, gelap = kecil, terang = besar, skala logaritmik.
+  const SCALE = [0x2d4f86, 0x5f96dc, 0xeaf3ff].map(x => new THREE.Color(x)), lineTint = new THREE.Color(), MS2 = 149597870700 / 31557600 ** 2;
+  const PAINTS = { speed: ['Laju', x => Units.speed(x, unit.length === 'au' ? 'km' : unit.length, 3)], pull: ['Percepatan', x => `${Units.number(x * MS2, 2)} m/s²`], mass: ['Massa', x => Units.mass(x, unit.mass, 3)], temp: ['Suhu', x => celsius(x)] };
+  let painting = '', paintedAt = -1e9, span0 = 0, span1 = 1;
+  const meanTemp = s => { let sum = 0, all = 0; Climate.LAT.forEach((l, i) => { const w = Math.cos(l); sum += w * s.T[i]; all += w; }); return sum / all; };
+  const tempOf = b => isLit(b) ? views.get(b.id)?.temp ?? Stellar.state({ mass: b.mass, star: starOf(b) }).T : climates.has(b.id) ? meanTemp(climates.get(b.id).s) + heatOf(b) : undefined;
+  function scaleColor(x, out) { const t = Math.min(1, Math.max(0, (Math.log(x) - span0) / (span1 - span0 || 1))) * 2; return t < 1 ? out.copy(SCALE[0]).lerp(SCALE[1], t) : out.copy(SCALE[1]).lerp(SCALE[2], t - 1); }
+  function tintTrail(v, c) { const { rgba, line } = v.trail; for (let i = 0; i < rgba.length; i += 4) { rgba[i] = c.r; rgba[i + 1] = c.g; rgba[i + 2] = c.b; } line.geometry.attributes.color.needsUpdate = true; }
+  function paintBy(mode) {
+    painting = mode in PAINTS ? mode : '';
+    $('paint').value = painting;
+    $('key').hidden = !painting;
+    paintedAt = -1e9;
+    if (!painting) for (const v of views.values()) if (v.paint) { v.paint = null; if (v.trail) tintTrail(v, v.trail.color); if (v.tag) v.tag.style.color = ''; }
+  }
+  $('paint').onchange = e => paintBy(e.target.value);
+  { const g = document.querySelector('#key canvas').getContext('2d'), c = new THREE.Color(); [span0, span1] = [0, 1]; for (let i = 0; i < 190; i++) { g.fillStyle = scaleColor(Math.exp(i / 189), c).getStyle(); g.fillRect(i, 0, 1, 6); } }
+  function paintLines(ms) {
+    if (!painting || ms - paintedAt < 200) return;
+    paintedAt = ms;
+    const list = [];
+    let lo = Infinity, hi = -Infinity;
+    sim.bodies.forEach((b, i) => {
+      const v = views.get(b.id);
+      if (!v || v.rock) return;
+      let x, ends = [];
+      if (painting === 'mass') x = b.mass; else if (painting === 'temp') x = tempOf(b);
+      else {
+        const c = centerOf(i);
+        if (c && b.mass < .05 * c.mass) {
+          const r = Math.hypot(...minus(posOf(i), c.pos)), mu = Physics.G * sim.gain * (c.mass + b.mass), o = pathOf(i, c);
+          x = painting === 'speed' ? Math.hypot(...minus(velOf(i), c.vel)) : mu / (r * r);
+          if (o && o.e < 1) { const a = Math.hypot(...o.A); ends = [a * (1 - o.e), a * (1 + o.e)].map(q => painting === 'speed' ? Math.sqrt(mu * (2 / q - 1 / a)) : mu / (q * q)); }
+        }
+      }
+      if (x > 0) { list.push([v, x]); lo = Math.min(lo, x, ...ends); hi = Math.max(hi, x, ...ends); } else if (v.paint) { v.paint = null; if (v.trail) tintTrail(v, v.trail.color); if (v.tag) v.tag.style.color = ''; }
+    });
+    const [title, tell] = PAINTS[painting], box = $('key'), [a, z] = box.querySelectorAll('i');
+    box.hidden = !list.length;
+    if (!list.length) return;
+    span0 = Math.log(lo); span1 = Math.log(Math.max(hi, lo * 1.0001));
+    box.firstChild.textContent = title; a.textContent = tell(lo); z.textContent = tell(hi);
+    for (const [v, x] of list) { v.paint = scaleColor(x, v.paint ?? new THREE.Color()); if (v.trail) tintTrail(v, v.paint); if (v.tag) v.tag.style.color = v.paint.getStyle(); }
+  }
+
+  // ---------- Kamera menempel di permukaan ----------
+  // Kamera ikut berputar bersama bola, jadi satu tempat di permukaan tetap di depan mata.
+  // Waktu diperlambat supaya satu hari paling cepat 24 detik.
+  let surface = null;
+  const ride = new THREE.Quaternion(), arm = new THREE.Vector3();
+  function setSurface(id) {
+    if (surface?.slowed !== undefined && rate === surface.slowed) setRate(surface.rate, false);
+    surface = null;
+    const b = id && targetOf(id);
+    if (b && views.get(id)?.ball) {
+      if (focus !== id || loose) focusOn(id);
+      const day = 2 * Math.PI / omegaOf(b) * Physics.DAYS_PER_YEAR;
+      surface = { id, turn: null, rate };
+      if (rate > day / 24) { setRate(day / 24, false); surface.slowed = rate; }
+    }
+    if (selected) refreshInspector();
+  }
+  function rideSurface() {
+    if (!surface) return;
+    const v = views.get(surface.id);
+    if (follow !== surface.id || loose || !v?.ball) return setSurface(null);
+    if (surface.turn) {
+      ride.copy(v.ball.quaternion).multiply(surface.turn.invert());
+      arm.copy(camera.position).sub(controls.target).applyQuaternion(ride);
+      camera.position.copy(controls.target).add(arm);
+    } else surface.turn = new THREE.Quaternion();
+    surface.turn.copy(v.ball.quaternion);
+  }
+  $('own-surface').onclick = () => { setSurface(surface?.id === selected ? null : selected); checkPage(); };
+
+  // ---------- Cincin buatan ----------
+  const ringsView = createRingsView({ THREE, starAt, AU }), RINGS_MAX = 12, GRAIN = { ice: 920, rock: 2700, dust: 1500 };
+  function drawRings() {
+    if (!sim.rings.length && !ringsView.size) return;
+    const lamp = sim.bodies[lampIndex()];
+    ringsView.draw({ sim, now, scene, camera, height: view.clientHeight, dpr: renderer.getPixelRatio(), dark: !lamp || lamp.dark || !views.get(lamp.id)?.light,
+      lookup: id => { const v = views.get(id), b = targetOf(id); return v && b && { at: v.group.position, size: v.base * v.group.scale.x, radius: b.radius, shown: v.shown }; } });
+  }
+  function showRing() {
+    if (tool !== 'ring') return;
+    const b = targetOf(selected), able = !!b && !views.get(b.id)?.rock, a = +$('ring-in').value, z = Math.max(a + .2, +$('ring-out').value);
+    $('ring-none').hidden = able; $('ring-set').hidden = !able;
+    if (!able) return;
+    $('ring-in-say').textContent = `${fmt(a, 1)} R`; $('ring-out-say').textContent = `${fmt(z, 1)} R`;
+    const edge = Rings.roche(b, GRAIN[$('ring-stuff').value]);
+    $('ring-say').textContent = b.compact ? `Di sekitar ${b.name}.` : `Sampai ${Units.distance(z * b.radius, unit.length === 'au' ? 'km' : unit.length, 3)} dari pusat ${b.name}. ` + (z > edge ? `Di luar ${fmt(edge, 1)} R butirannya bisa menggumpal jadi bulan; itu tidak disimulasikan.` : '');
+    $('ring-drop').disabled = !sim.rings.some(r => r.host === b.id);
+    $('ring-make').disabled = sim.rings.length >= RINGS_MAX;
+  }
+  function makeRing(id = selected, more = {}) {
+    const b = targetOf(id), a = +$('ring-in').value;
+    if (!b || sim.rings.length >= RINGS_MAX) return;
+    checkpoint(`cincin ${b.name}`);
+    sim.rings.push(Rings.make(sim, b, { shape: $('ring-shape').value, stuff: $('ring-stuff').value, count: +$('ring-count').value, inner: a, outer: Math.max(a + .2, +$('ring-out').value), ...more }));
+    showRing();
+    say(`${b.name} kini punya cincin.`);
+  }
+  for (const k of ['ring-shape', 'ring-stuff', 'ring-in', 'ring-out']) $(k).oninput = showRing;
+  $('ring-make').onclick = () => makeRing();
+  $('ring-drop').onclick = () => { checkpoint('hapus cincin'); sim.rings = sim.rings.filter(r => r.host !== selected); showRing(); };
+
+  // ---------- Ledakkan ----------
+  // Planet hancur menjadi pecahan yang massanya utuh. Bintang berat runtuh menjadi
+  // supernova; bintang ringan diledakkan habis dengan energi dari luar.
+  let blasts = 0, undone = 0;
+  const showPush = () => { $('blast-say').textContent = `${fmt(+$('blast-push').value, 1)}×`; };
+  $('blast-push').oninput = showPush; showPush();
+  function blowUp(id, push = +$('blast-push').value) {
+    const b = targetOf(id), i = indexOf(id);
+    if (!b) return;
+    if (b.compact) return say(`${b.name} sudah runtuh, tidak ada yang bisa meledakkannya.`);
+    checkpoint(`ledakkan ${b.name}`);
+    if (!playing) setPlaying(true);
+    if (isLit(b)) {
+      blasts++;
+      if (!b.star?.dead && Stellar.track(starOf(b).m0).end !== 'dwarf') { b.star = starOf(b); return explode(id); }
+      const e1 = sim.energy();
+      burst(b, Stellar.blast('Ia', b.mass), views.get(id).size);
+      writeLog(`Tahun ${fmt(when(now), 3)}: ${b.name} diledakkan habis`);
+      say(`${b.name} hancur seluruhnya.`);
+      e0 += sim.energy() - e1;
+      return removeBody(id);
+    }
+    const color = views.get(id).trail?.color ?? new THREE.Color(0xffa64d), stuff = matterOf(b), out = sim.shatter(i, push);
+    if (!out) { history.pop(); showActions(); return say('Pecahannya sudah terlalu banyak. Tunggu sebentar atau ulangi.'); }
+    blasts++;
+    spawned.delete(id);
+    for (const x of sim.bodies) if (out.ids.includes(x.id)) x.matter = stuff;
+    for (const x of out.ids) looks.set(x, { kind: 'belt', color: color.clone().lerp(new THREE.Color(0xa8744e), .75) });
+    const near = focus === id && !flight;     // sedang dilihat dari dekat: kamera tinggal di tempat kejadian
+    if (near) focus = follow = null;
+    bodiesChanged();
+    if (near) { focus = follow = out.ids[0]; setLoose(false); }
+    startBurst({ id: out.ids[0], text: `${b.name} hancur` });
+    writeLog(`Tahun ${fmt(when(now), 3)}: ${b.name} diledakkan, ${power(out.joules)} J, ${out.ids.length} pecahan`);
+  }
+
+  // ---------- Mode Bagan ----------
+  let chart = false, chartAt = 0;
+  const shots = new Map();             // id -> { image, span, at }
+  const kindOf = b => b.compact ? 'compact' : isLit(b) ? 'star' : hostOf(b) ? 'moon' : b.mass < 1e-9 ? 'small' : 'planet';
+  function chartRows() {
+    const top = Physics.heaviest(sim);
+    return sim.bodies.map((b, i) => {
+      const v = views.get(b.id);
+      if (!v || v.rock || b.fragment || looks.get(b.id)?.kind === 'meteor') return null;
+      const c = i === top ? null : centerOf(i), kind = kindOf(b);
+      return { id: b.id, name: b.name, kind, radius: b.radius * KM_AU, mass: b.mass * KG, density: b.compact ? 0 : Matter.density(b.mass, b.radius), temp: b.compact ? 0 : tempOf(b) ?? 0, light: kind === 'star' ? lightOf(b) : 0,
+        orbit: c ? Math.hypot(...minus(posOf(i), c.pos)) * KM_AU : 0, host: hostOf(b)?.id, color: v.hole ? '#eaeaea' : v.trail ? v.trail.color.getStyle() : '#9a9aa0' };
+    }).filter(Boolean);
+  }
+  const near10 = x => { const k = Math.floor(Math.log10(x)); return Math.abs(k) >= 6 ? power(x) : Units.number(x, 3); };
+  const chartSay = (k, b, axis) => k === 'mass' ? Units.mass(b.mass / KG, unit.mass, 3) : k === 'density' ? `${Units.number(b.density / 1000, 3)} g/cm³` : k === 'temp' ? axis ? `${near10(b.temp)} K` : celsius(b.temp) : Units.distance(b[k] / KM_AU, unit.length, 3);
+  const zams = [.1, .15, .25, .4, .6, .8, 1, 1.4, 2, 3, 5, 8, 14, 25, 40].map(m => { const s = Stellar.state({ mass: m, star: Stellar.birth(m, { u: 0 }) }); return [s.T, s.L]; }).filter(x => x.every(q => q > 0));
+  const chartView = createChart({ canvas: $('chart-canvas'), hint: $('chart-hint'), read: chartRows, say: chartSay, track: zams, per: k => k === 'mass' ? Units.MASSES[unit.mass].per / KG : k === 'density' ? 1e-3 : k === 'temp' ? 1 : Units.LENGTHS[unit.length].per / KM_AU, portrait: id => shots.get(id)?.image && shots.get(id), pick: id => { setChart(false); select(id); focusOn(id); } });
+  for (const [id, first] of [['chart-sort', 'radius'], ['chart-x', 'mass'], ['chart-y', 'radius']]) { $(id).append(...Object.entries(MEASURES).filter(([k]) => id !== 'chart-sort' || k !== 'orbit').map(([k, t]) => new Option(id === 'chart-sort' && k === 'radius' ? 'Ukuran' : t, k))); $(id).value = first; $(id).onchange = e => chartView.set({ [{ 'chart-sort': 'sort', 'chart-x': 'x', 'chart-y': 'y' }[id]]: e.target.value }); }
+  function chartForm(form) {
+    chart = form;
+    for (const el of $('chart-forms').children) el.setAttribute('aria-pressed', el.dataset.chart === form);
+    for (const el of document.querySelectorAll('#chart [data-for]')) el.hidden = el.dataset.for !== form;
+    chartView.set({ form });
+  }
+  function setChart(on) {
+    if (!!chart === !!on) return;
+    if (on && cloud) return;
+    $('a-chart').setAttribute('aria-pressed', !!on);
+    $('chart').hidden = !on;
+    if (on) { openSheet(null); showHint(null); chartForm(chartView.form); return; }
+    chart = false;
+    chartView.clear(); shots.clear();
+  }
+  $('chart-forms').onclick = e => { const f = e.target.closest('button')?.dataset.chart; if (f) chartForm(f); };
+  $('chart-real').onclick = () => { const real = !chartView.state.real; $('chart-real').setAttribute('aria-pressed', real); chartView.set({ real }); };
+  $('a-chart').onclick = () => setChart(!chart);
+  $('open-chart').onclick = () => setChart(true);
+  $('chart-shut').onclick = () => { setChart(false); $('a-chart').focus(); };
+  function drawChart(ms) {
+    // Satu potret per frame, dari yang paling lama tidak diperbarui.
+    let next = null, oldest = ms - 1500;
+    for (const id of shots.keys()) if (!views.has(id)) shots.delete(id);
+    for (const [id, v] of views) { if (v.rock || v.hole) continue; const at = shots.get(id)?.at ?? -1; if (at < oldest) { oldest = at; next = id; } }
+    if (next) {
+      const image = shots.get(next)?.image ?? Object.assign(document.createElement('canvas'), { side: 170 });
+      shots.set(next, { image, span: shoot(next, image), at: ms });
+    }
+    if (ms - chartAt > 90) { chartAt = ms; chartView.draw(); }
+  }
+
+  // ---------- Simpan dan buka simulasi ----------
+  const locker = vault.createShelf(), CLASSES = { Belt: Belt.Particles, Ring: Rings.Ring };
+  function exportState(name) {
+    const s = present(name);
+    return vault.wrap(name, { ...s, preset: presets.includes(s.preset) ? { id: s.preset.id } : s.preset }, CLASSES);
+  }
+  function importState(text) {
+    const { name, state } = vault.unwrap(text, CLASSES, THREE.Color), known = presets.find(p => p.id === state.preset?.id);
+    if (Object.keys(state.preset ?? {}).length <= 1 || !Array.isArray(state.preset.bodies)) state.preset = known ?? presets[0];
+    else { state.preset = { ...(known ?? presets[0]), ...state.preset, name: String(state.preset.name ?? 'Simulasi').slice(0, 80) }; if (preset.name === state.preset.name && preset.seed === state.preset.seed) state.preset = preset; }
+    for (const c of state.climates.values()) c.s.frost = Climate.FROST[Object.keys(Climate.FROST).find(k => Climate.FROST[k].name === c.s.frost?.name)];
+    const back = cloud ? null : present('');
+    if (back) checkpoint('buka simulasi');
+    try { restore(state); draw(performance.now()); } catch (e) {
+      console.warn(e);
+      if (back) { history.pop(); restore(back); } else choosePreset('solar');
+      throw new Error('berkasnya rusak');
+    }
+    return name;
+  }
+  async function listSaves() {
+    const list = await locker.list();
+    $('saves').replaceChildren(...list.map(x => {
+      const row = document.createElement('div'), open = document.createElement('button'), get = document.createElement('button'), del = document.createElement('button');
+      row.dataset.id = x.id;
+      open.textContent = x.name; open.dataset.act = 'open'; open.dataset.tip = `Disimpan ${new Date(x.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`;
+      for (const [el, act, tip, name] of [[get, 'get', 'Unduh berkasnya', 'down'], [del, 'del', 'Hapus simpanan', 'trash']]) { el.className = 'flat only'; el.dataset.act = act; el.dataset.tip = tip; el.setAttribute('aria-label', `${tip}: ${x.name}`); el.append(icon(name)); }
+      for (const el of [open, get, del]) el.type = 'button';
+      row.append(open, get, del);
+      return row;
+    }));
+  }
+  const fileName = name => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'simulasi';
+  const handed = (r, what) => { if (r === 'saved') say(`${what} disimpan.`); else if (r === 'unavailable') say('Mengunduh berkas tidak bisa di tampilan ini.'); };
+  $('save-state').onclick = async () => {
+    if (cloud) return say('Galaksi dan piringan belum bisa disimpan.');
+    const name = `${preset.name}, ${$('date').textContent}`;
+    await locker.put({ id: `${Date.now()}-${Math.floor(1e6 * Math.random())}`, name, at: Date.now(), text: exportState(name) });
+    await listSaves();
+    say(locker.lasting ? 'Tersimpan di browser ini. Unduh berkasnya kalau mau dibawa.' : 'Tersimpan selama halaman ini terbuka. Unduh berkasnya kalau mau dibawa.');
+  };
+  const openText = (text, what) => { try { importState(text); if (narrow()) openSheet(null); say(`${what} dibuka.`); } catch (e) { say(`Tidak bisa dibuka: ${e.message}.`); } };
+  $('saves').onclick = async e => {
+    const act = e.target.closest('button')?.dataset.act, id = e.target.closest('div')?.dataset.id;
+    if (!act) return;
+    if (act === 'del') { await locker.drop(id); return listSaves(); }
+    const x = await locker.get(id);
+    if (!x) return say('Simpanan itu sudah tidak ada.');
+    if (act === 'open') openText(x.text, x.name); else handed(await vault.give(fileName(x.name) + '.json', x.text), 'Berkas');
+  };
+  $('open-file').onclick = () => $('file').click();
+  $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 6e7) return say('Berkasnya terlalu besar.'); openText(await f.text(), f.name); };
+  listSaves();
+
+  // ---------- Foto dan layar bersih ----------
+  let posing = false, bare = false;
+  const sendPhoto = blob => blob && vault.give(`${fileName(preset.name)}-${fileName($('date').textContent)}.png`, blob).then(r => handed(r, 'Foto'));
+  function photo() { if (chart) $('chart-canvas').toBlob(sendPhoto); else posing = true; }
+  function takePhoto() { posing = false; renderer.domElement.toBlob(sendPhoto); }      // tepat sesudah digambar, selagi isinya masih ada
+  $('photo').onclick = photo;
+  function hideUi(on) {
+    bare = on;
+    if (on) { openSheet(null); openDrawer(false); showHint(null); }
+    document.body.classList.toggle('bare', on);
+    $('unhide').hidden = !on;
+    if (on && !matchMedia('(pointer: coarse)').matches) setTimeout(() => { if (bare) $('unhide').hidden = true; }, 3000);   // dengan papan ketik: U atau Esc
+  }
+  $('hide-ui').onclick = () => hideUi(true);
+  $('unhide').onclick = () => hideUi(false);
+
+  // ---------- Panduan ----------
+  const guides = createGuides({ box: $('guide'), read() {
+    const c = page === 'climate' && climates.get(selected), dir = camera.position.clone().sub(controls.target).normalize();
+    return { focus, selected, sheet, tool, spawning, page, playing, rate, now, undone, blasts, chart, dir, turned: a => dir.angleTo(a.dir), spawned: spawned.size, rings: sim.rings.length, gain: sim.gain, ghg: c ? c.s.ghg : undefined, ice: c ? reportOf(targetOf(selected), c).ice : 0 };
+  } });
+  $('guides').append(...GUIDES.map(x => Object.assign(document.createElement('button'), { type: 'button', textContent: x.name, onclick() { openDrawer(false); setChart(false); guides.start(x.id); } })));
 
   // ---------- Loop ----------
   function draw(ms) {
@@ -5130,9 +5563,9 @@ async function start() {
     runLaser(Math.min(.1, Math.max(0, seconds)));
     drawCompact(Math.min(.1, Math.max(0, seconds)));
     drawNovae(playing && !aim ? Math.min(.1, Math.max(0, seconds)) : 0);
-    drawShot(ms);
-    renderScene();
-    drawBloom();
+    drawRings();
+    paintLines(ms);
+    if (chart) drawChart(ms); else { drawShot(ms); renderScene(); drawBloom(); if (posing) takePhoto(); }
     camera.position.sub(lift);
     camera.updateMatrixWorld();
     if (laser.gone) vaporized();
@@ -5189,10 +5622,11 @@ async function start() {
     last = ms;
     if (!cloud && playing && !aim && !moving && s > 0) { update(s); runAging(s); runSpinTest(s); }
     if (!cloud && ms - signedAt > 500) { signedAt = ms; findSigns(); }
-    if (cloud) { if (ms - lastText > 80) { lastText = ms; showNumbers(); } drawCloud(ms, playing ? s : 0); return guard.check(); }
+    if (cloud) { if (ms - lastText > 80) { lastText = ms; showNumbers(); } drawCloud(ms, playing ? s : 0); if (posing) takePhoto(); return guard.check(); }
     if (ms - lastText > 80) { lastText = ms; showNumbers(); refreshInspector(); subSteps = 0; }
     draw(ms);
     guard.check();
+    guides.tick();
   }
 
   try {
@@ -5243,7 +5677,7 @@ async function start() {
 
   // Untuk eksperimen dari konsol browser.
   lockDock();
-  window.sandbox = { big, galaxy, sharp, enlarge, sharpen, get lens() { return lens; }, rocks, bursts, idle, guard, refine, coarsen, startBurst, get swarm() { return swarm; }, get beltMesh() { return beltMesh; }, bodiesChanged, looks, setContact, centerOf, pathOf, get cloud() { return cloud; }, get preset() { return preset; }, gen, makeSystem, startCloud, stopCloud, drawCloud, setCloudRate, keepDisk, enter, openSheet, setTool, setPlacing, setGrid, setZone, setOrbits, zones, itemBody, hostNear, checkpoint, undo, setHand, setFrozen, dropRogue, toggleSpinTest, setSpacetime, setStuff, signs, lags, history, findSigns, get hand() { return hand; }, get spinTest() { return spinTest; }, CATALOG, get sheet() { return sheet; }, get selected() { return selected; }, refreshInspector, runAging, rebirth, starOf, detonate, fireStar: (id, s) => views.get(id).star.fire(s), setAging, evolveTo, explode, novae, get bloom() { return bloom; }, get aging() { return aging; }, steer, approach, resetBody, openPage, setSliding, report: id => reportOf(targetOf(id), climates.get(id)), get page() { return page; }, get loose() { return loose; }, get roamed() { return roamed; }, climates, matterOf, setTilt, setPressure, balance, showClimate, get lens() { return lens; }, laser, setLaser, castLaser, stopLaser, laserPace, get rate() { return rate; }, get energyError() { return maxErr; }, fires, planMeteor, dropMeteor, setDrag, impactView, focusOn, unfocus, sky, sharpen, get focus() { return focus; }, get flight() { return flight; }, get iso() { return iso; }, setUnits, buildBelt, belt, openDrawer, showExtent, controls, spawnMode: setSpawning, setImpacts, setPlaying, setFollow, sim, renderer, camera, update, setRate, draw, reset, syncViews, showNumbers, spawnBody, select, views, scene, bursts, VECTORS, choosePreset, watchPace, setForecast, setCohesion, setTides, setLagrange, locked, get forecast() { return forecast; }, get now() { return now; } };
+  window.sandbox = { sim, views, blowUp, makeRing, setGain, reverseTime, setTimer, setChart, get chart() { return chart; }, chartView, paintBy, rollPlanet, setSurface, get surface() { return surface; }, exportState, importState, locker, guides, hideUi, photo, when, spawnBody, present, restore, renderer, ringsView, setPlaying, setRate, select, focusOn, big, galaxy, sharp, enlarge, sharpen, get lens() { return lens; }, rocks, bursts, idle, guard, refine, coarsen, startBurst, get swarm() { return swarm; }, get beltMesh() { return beltMesh; }, bodiesChanged, looks, setContact, centerOf, pathOf, get cloud() { return cloud; }, get preset() { return preset; }, gen, makeSystem, startCloud, stopCloud, drawCloud, setCloudRate, keepDisk, enter, openSheet, setTool, setPlacing, setGrid, setZone, setOrbits, zones, itemBody, hostNear, checkpoint, undo, setHand, setFrozen, dropRogue, toggleSpinTest, setSpacetime, setStuff, signs, lags, history, findSigns, get hand() { return hand; }, get spinTest() { return spinTest; }, CATALOG, get sheet() { return sheet; }, get selected() { return selected; }, refreshInspector, runAging, rebirth, starOf, detonate, fireStar: (id, s) => views.get(id).star.fire(s), setAging, evolveTo, explode, novae, get bloom() { return bloom; }, get aging() { return aging; }, steer, approach, resetBody, openPage, setSliding, report: id => reportOf(targetOf(id), climates.get(id)), get page() { return page; }, get loose() { return loose; }, get roamed() { return roamed; }, climates, matterOf, setTilt, setPressure, balance, showClimate, get lens() { return lens; }, laser, setLaser, castLaser, stopLaser, laserPace, get rate() { return rate; }, get energyError() { return maxErr; }, fires, planMeteor, dropMeteor, setDrag, impactView, focusOn, unfocus, sky, sharpen, get focus() { return focus; }, get flight() { return flight; }, get iso() { return iso; }, setUnits, buildBelt, belt, openDrawer, showExtent, controls, spawnMode: setSpawning, setImpacts, setPlaying, setFollow, sim, renderer, camera, update, setRate, draw, reset, syncViews, showNumbers, spawnBody, select, views, scene, bursts, VECTORS, choosePreset, watchPace, setForecast, setCohesion, setTides, setLagrange, locked, get forecast() { return forecast; }, get now() { return now; } };
 }
 
 start().catch(err => {

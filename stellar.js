@@ -126,7 +126,7 @@ const Stellar = (() => {
     const move = new Float64Array(3 * n), push = new Float64Array(3 * n);
     for (const x of list) {
       const r = x.r.map((q, k) => q - ro[k]), v = x.v.map((q, k) => q - vo[k]), d = Math.hypot(...r);
-      if (v[0] ** 2 + v[1] ** 2 + v[2] ** 2 >= 2 * G * (mo + x.m) / Math.sqrt(d * d + sim.eps2)) continue;   // tidak terikat
+      if (v[0] ** 2 + v[1] ** 2 + v[2] ** 2 >= 2 * G * sim.gain * (mo + x.m) / Math.sqrt(d * d + sim.eps2)) continue;   // tidak terikat
       const k = (mo + x.m) / (mn + x.m), kr = mode === 'slow' ? k : 1, kv = mode === 'slow' ? 1 / k : 1 / Math.sqrt(k);
       const r1 = r.map((q, c) => rn[c] + q * kr), v1 = v.map((q, c) => vn[c] + q * kv);
       for (const j of x.ids) for (let c = 0; c < 3; c++) { move[3 * j + c] = r1[c] - x.r[c]; push[3 * j + c] = v1[c] - x.v[c]; }

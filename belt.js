@@ -42,7 +42,7 @@ const Belt = (() => {
       for (const k of ['pos', 'vel', 'acc', 'prev']) this[k] = new Float64Array(3 * count);
       const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
       const spread = s => s * Math.sqrt(-2 * Math.log(1 - rnd()));  // sebaran Rayleigh
-      const c = this.hub(sim), mu = G * sim.bodies[c].mass;
+      const c = this.hub(sim), mu = G * sim.gain * sim.bodies[c].mass;
       for (let i = 0; i < count; i++) {
         let a;
         do a = aMin + (aMax - aMin) * rnd(); while (gaps.some(([x, w]) => Math.abs(a - x) < w));
@@ -62,10 +62,10 @@ const Belt = (() => {
     // Pasangan partikel-benda yang cukup dekat untuk bersentuhan dicatat di `close`.
     accelerate(sim) {
       const { bodies, pos: P } = sim, eps2 = EPS2, { pos, acc } = this, close = this.close = [], sqrt = Math.sqrt;
-      const kick = this.kick = new Float64Array(P.length), g = G * this.grain;
+      const kick = this.kick = new Float64Array(P.length), g = G * sim.gain * this.grain;
       acc.fill(0);
       for (let j = 0; j < bodies.length; j++) {
-        const m = G * bodies[j].mass, X = P[3 * j], Y = P[3 * j + 1], Z = P[3 * j + 2];
+        const m = G * sim.gain * bodies[j].mass, X = P[3 * j], Y = P[3 * j + 1], Z = P[3 * j + 2];
         let u = 0, v = 0, w = 0;
         const far = (sim.touchRadius(bodies[j]) + .05) ** 2 + eps2;
         for (let i = 0, n = pos.length; i < n; i += 3) {
@@ -122,7 +122,7 @@ const Belt = (() => {
       if (mode === this.mode) return;
       const c = 3 * this.hub(sim), { pos, vel } = this;
       if (mode === 'visual') {
-        const mu = G * sim.bodies[c / 3].mass, gone = new Set(), list = [];
+        const mu = G * sim.gain * sim.bodies[c / 3].mass, gone = new Set(), list = [];
         for (let i = 0; i < pos.length; i += 3) {
           const o = ellipse(mu, [0, 1, 2].map(k => pos[i + k] - sim.pos[c + k]), [0, 1, 2].map(k => vel[i + k] - sim.vel[c + k]));
           if (o) list.push({ ...o, M: o.E - o.e * Math.sin(o.E) }); else gone.add(i / 3);

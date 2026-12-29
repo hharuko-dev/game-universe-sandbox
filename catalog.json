@@ -25,6 +25,7 @@
     {"id": "pluto", "cat": "planet", "thumb": 14, "of": "pluto"},
     {"id": "ceres", "cat": "planet", "thumb": 15, "of": "ceres"},
     {"id": "planet", "cat": "planet", "name": "Planet batuan", "thumb": 30, "kind": "planet"},
+    {"id": "random-planet", "cat": "planet", "name": "Planet acak", "icon": "dice", "random": true},
     {"id": "moon", "cat": "moon", "thumb": 16, "of": "moon"},
     {"id": "io", "cat": "moon", "thumb": 17, "of": "io"},
     {"id": "europa", "cat": "moon", "thumb": 18, "of": "europa"},

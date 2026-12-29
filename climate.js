@@ -242,5 +242,5 @@ const Climate = (() => {
     } };
   }
 
-  return { N, LAT, make, step, settle, report, weather, luminosity, kepler, winds, daily, mean, steam };
+  return { N, LAT, FROST, make, step, settle, report, weather, luminosity, kepler, winds, daily, mean, steam };
 })();
