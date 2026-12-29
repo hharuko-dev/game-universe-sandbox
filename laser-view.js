@@ -37,9 +37,9 @@ export function createLaserView({ THREE, calm }) {
       vertexShader: `attribute float born; uniform float t, amount, px; varying float k;
         void main(){ k = fract(t * .8 + born); gl_Position = projectionMatrix * modelViewMatrix * vec4(position * k * .75, 1.);
           gl_PointSize = born > amount ? 0. : px * (1. + 1.6 * k); }`,
-      fragmentShader: `uniform float amount; varying float k; void main(){ if (length(gl_PointCoord - .5) > .5) discard;
-        gl_FragColor = vec4(mix(vec3(1., .74, .45), vec3(.42, .39, .37), smoothstep(0., .45, k)), .75 * (1. - k) * min(1., amount * 3.)); }`,
-      transparent: true, depthWrite: false }));
+      fragmentShader: `uniform float amount; varying float k; void main(){ float r = length(gl_PointCoord - .5) * 2.;
+        gl_FragColor = vec4(mix(vec3(1., .74, .45), vec3(.42, .39, .37), smoothstep(0., .45, k)), .75 * (1. - k) * min(1., amount * 3.) * exp(-3.5 * r * r) * smoothstep(1., .6, r)); }`,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   const OUT = new THREE.Vector3(0, 0, 1);
   group.add(puffs, beam, spot);
   group.traverse(o => { o.frustumCulled = false; });
@@ -68,7 +68,7 @@ export function createLaserView({ THREE, calm }) {
     if (shot && !shot.normal) spot.visible = false;
     puffs.visible = !calm && amount > .02;
     puffs.material.uniforms.amount.value = amount;
-    puffs.material.uniforms.px.value = 1.7 * ratio;
+    puffs.material.uniforms.px.value = 3.4 * ratio;
     puffs.material.uniforms.t.value += seconds;
   }
   return { group, draw };

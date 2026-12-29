@@ -8,6 +8,8 @@
 // planet, lebar dan ketinggian diperbesar, dan lintasan pendek dipanjangkan ke
 // belakang (paling banyak 8x). Titik akhir, arah, laju, dan waktunya tidak diubah.
 // ============================================================
+import { hdr } from './star-view.js';
+
 const POINTS = 140, PLAY = 4.2, FADE = 2.6;   // titik jejak; detik nyata: memutar, lalu memudar
 const ARC = .3, STRETCH = 8;                  // busur terpendek yang digambar (rad), pembesaran terbesar
 const PIECES = 22, FAINT = 2e-3;              // pecahan; daya terkecil yang digambar, terhadap puncak
@@ -87,17 +89,17 @@ export function createFireballView({ THREE, toScene, calm }) {
     // ---- Kepala: gelombang kejut melengkung di depan, plasma tertarik ke belakang ----
     const at = { value: new THREE.Vector3() }, going = { value: new THREE.Vector3(1, 0, 0) }, glow = { value: 0 };
     const quad = () => new THREE.PlaneGeometry(2, 2);
-    const head = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ ...blend, uniforms: { view, width, at, going, glow, clock, seed },
+    const head = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ ...blend, uniforms: { view, width, at, going, glow, clock, seed, hdr },
       vertexShader: `uniform vec3 at, going; varying vec2 q; ${PROJECT} void main(){ vec2 d = heading(at, going); q = position.xy * vec2(4.2, 2.6) - vec2(1.8, 0.);
         gl_Position = place(at);
         gl_Position.xy += (d * q.x + vec2(-d.y, d.x) * q.y) * width / view * 2. * gl_Position.w; }`,
-      fragmentShader: `varying vec2 q; uniform float glow, clock, seed; ${NOISE} void main(){
+      fragmentShader: `varying vec2 q; uniform float glow, clock, seed, hdr; ${NOISE} void main(){
         float r = length(q), back = max(0., -q.x), wide = .34 + .13 * back;                       // makin lebar ke belakang
         float n = n2(vec2(q.x * 2.4 + clock * 90. + seed, q.y * 4.)) * .65 + n2(vec2(q.x * 6. + clock * 170., q.y * 9.)) * .35;
         float body = exp(-pow(q.y / wide, 2.)) * exp(-back * .85) * (q.x > 0. ? exp(-pow(q.x / .3, 2.)) : 1.) * mix(1., .45 + n, min(1., back));
         float bow = exp(-pow((length(vec2(q.x + .35, q.y * .8)) - .85) / .1, 2.)) * smoothstep(-.35, .7, q.x);
         float halo = .16 * exp(-r * r * .9), lamp = glow * (body + halo);
-        gl_FragColor = vec4(fire(min(1., glow * (.35 + body))) * lamp + vec3(.75, .8, .95) * bow * .4 * glow, 0.); }` }));
+        gl_FragColor = vec4(fire(min(1., glow * (.35 + body))) * lamp + vec3(.75, .8, .95) * bow * .4 * glow, 0.); if (hdr > .5) gl_FragColor = max(gl_FragColor - .5, 0.); }` }));
 
     // ---- Pecahan ----
     const rnd = i => { const x = Math.sin(i * 127.1 + seed.value) * 43758.5453; return x - Math.floor(x); };
@@ -109,11 +111,11 @@ export function createFireballView({ THREE, toScene, calm }) {
 
     // ---- Akhir: kilatan pendek dan cincin tekanan yang melebar sejajar permukaan ----
     const last = list.at(-1).pos, bang = { value: 0 }, loud = entry.fate === 'burst' || entry.fate === 'ground';
-    const flash = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ ...blend, uniforms: { view, width, at: { value: last }, bang },
+    const flash = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ ...blend, uniforms: { view, width, at: { value: last }, bang, hdr },
       vertexShader: `uniform vec3 at; varying vec2 q; ${PROJECT} void main(){ q = position.xy; gl_Position = place(at); gl_Position.xy += q * width * 6. / view * 2. * gl_Position.w; }`,
-      fragmentShader: `varying vec2 q; uniform float bang; ${NOISE} void main(){ float r = length(q), a = (1. - bang) * (1. - bang);
+      fragmentShader: `varying vec2 q; uniform float bang, hdr; ${NOISE} void main(){ float r = length(q), a = (1. - bang) * (1. - bang);
         float ball = exp(-pow(r / (.12 + .22 * bang), 2.)), soft = .3 * exp(-r * r * 9.) * (1. - smoothstep(.7, 1., r));
-        gl_FragColor = vec4(fire(.25 + a) * (ball + soft) * a, 0.); }` }));
+        gl_FragColor = vec4(fire(.25 + a) * (ball + soft) * a, 0.); if (hdr > .5) gl_FragColor = max(gl_FragColor - .5, 0.); }` }));
     const ring = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ ...blend, uniforms: { bang },
       vertexShader: `varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
       fragmentShader: `varying vec2 q; uniform float bang; void main(){ float r = length(q); gl_FragColor = vec4(vec3(.8, .84, .9) * exp(-pow((r - .92 * bang) / .035, 2.)) * .38 * (1. - bang) * (1. - smoothstep(.95, 1., r)), 0.); }` }));
@@ -123,37 +125,41 @@ export function createFireballView({ THREE, toScene, calm }) {
 
     group.add(tail, pieces, head, ring, flash);
     group.traverse(o => { o.renderOrder = 6; o.frustumCulled = false; });
+    head.layers.enable(2); flash.layers.enable(2);        // sumber bloom
     v.group.add(group);
 
     // Lebar menurut energi: butiran debu sampai asteroid 1 km.
     const kt = Math.max(1e-10, entry.energy / Atmosphere.TNT), bulk = Math.min(1.7, Math.max(.45, .45 + 1.1 * (Math.log10(kt) + 8) / 13));
-    const sample = x => { const i = Math.min(POINTS - 1.001, Math.max(0, x * (POINTS - 1))), j = Math.floor(i), f = i - j, a = list[j], b = list[j + 1]; return { a, b, f, mix: k => a[k] + (b[k] - a[k]) * f }; };
+    const s = { a: null, b: null, f: 0 }, x = { a: null, b: null, f: 0 }, up = new THREE.Vector3(), side = new THREE.Vector3();        // dipakai ulang tiap frame
+    const sample = (to, x) => { const i = Math.min(POINTS - 1.001, Math.max(0, x * (POINTS - 1))), j = Math.floor(i); to.f = i - j; to.a = list[j]; to.b = list[j + 1]; }, mix = (s, k) => s.a[k] + (s.b[k] - s.a[k]) * s.f;
     const out = {
-      group, entry, seconds, time: calm ? PLAY : 0, at: at.value, now: null, landed: false, done: false,
+      group, entry, seconds, time: calm ? PLAY : 0, at: at.value, now: { alt: 0, speed: 0 }, landed: false, done: false,
       pace: seconds / PLAY,             // detik simulasi per detik nyata
       // dt = detik nyata; r = radius planet di layar (px)
       draw(dt, r, renderer) {
         out.time += dt;
-        const k = Math.min(1, out.time / PLAY), after = Math.max(0, out.time - PLAY), s = sample(k), ratio = renderer.getPixelRatio();
+        const k = Math.min(1, out.time / PLAY), after = Math.max(0, out.time - PLAY), ratio = renderer.getPixelRatio();
+        sample(s, k);
         renderer.getDrawingBufferSize(view.value);
         width.value = ratio * Math.min(60, Math.max(2.5, r * .034)) * bulk;
         clock.value = k + after / PLAY;
         fade.value = Math.max(0, 1 - after / FADE);
         at.value.lerpVectors(s.a.pos, s.b.pos, s.f);
         going.value.copy(s.b.pos).sub(s.a.pos);
-        out.now = { alt: s.mix('alt'), speed: s.mix('speed') };
-        glow.value = s.mix('power') * Math.max(0, 1 - after * (loud ? 9 : 4)) * Math.min(1, k * 25);
+        out.now.alt = mix(s, 'alt'); out.now.speed = mix(s, 'speed');
+        glow.value = mix(s, 'power') * Math.max(0, 1 - after * (loud ? 9 : 4)) * Math.min(1, k * 25);
         head.visible = glow.value > 0;
-        const split = s.mix('wide') - 1;
+        const split = mix(s, 'wide') - 1;
         pieces.visible = split > .05 && after < .9;
-        if (pieces.visible) bits.forEach((b, i) => {
-          const x = sample(clock.value - b.lag), far = Math.min(1, split / 3) * b.far * .007 * bulk * (1 + after);
+        if (pieces.visible) for (let i = 0; i < PIECES; i++) {
+          const b = bits[i], far = Math.min(1, split / 3) * b.far * .007 * bulk * (1 + after);
+          sample(x, clock.value - b.lag);
           p3.lerpVectors(x.a.pos, x.b.pos, Math.min(1, x.f));
           q3.copy(x.b.pos).sub(x.a.pos).normalize();
-          const up = p3.clone().normalize().addScaledVector(q3, -p3.clone().normalize().dot(q3)).normalize(), side = q3.clone().cross(up);
+          up.copy(p3).normalize(); up.addScaledVector(q3, -up.dot(q3)).normalize(); side.copy(q3).cross(up);
           p3.addScaledVector(up, far * Math.sin(b.a) * .5).addScaledVector(side, far * Math.cos(b.a)).addScaledVector(q3, after * .02 * b.size).toArray(bitPos.array, 3 * i);
-          bitGlow.setXY(i, x.mix('power') * (.5 + .5 * b.size) * Math.max(0, 1 - after * 1.2), .75 * b.size);
-        });
+          bitGlow.setXY(i, mix(x, 'power') * (.5 + .5 * b.size) * Math.max(0, 1 - after * 1.2), .75 * b.size);
+        }
         bitPos.needsUpdate = bitGlow.needsUpdate = true;
         bang.value = Math.min(1, after / .9);
         flash.visible = ring.visible = loud && !calm && after > 0 && bang.value < 1;

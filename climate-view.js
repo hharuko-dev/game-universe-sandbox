@@ -8,6 +8,7 @@
 const SEA_EARTH = .7079;               // tutupan laut Bumi sekarang (climate.js: cover)
 
 import { DETAIL_PARS, DETAIL } from './detail-view.js';
+import { hdr } from './star-view.js';
 
 export function createClimateView({ THREE, detail }) {
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -38,10 +39,10 @@ export function createClimateView({ THREE, detail }) {
     const paint = mat.userData.paint = { planar: { value: 0 }, chromaMap: { value: null } };
     mat.onBeforeCompile = (shader, r) => {
       before.call(mat, shader, r);
-      Object.assign(shader.uniforms, u, paint, extra);
+      Object.assign(shader.uniforms, u, paint, extra, { hdr });
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <emissivemap_pars_fragment>', `#include <emissivemap_pars_fragment>
-          uniform sampler2D cMap, chromaMap; uniform float planar; uniform float cOn, cIcy, cCrust, cIron, cEarth, cDry, cFlood, cSea, cSteam, cGas, cClear, cSwing, cLock, cCells, cCloud, cBand, cFlow, cStress, cHot, cBake; uniform vec3 cSun, cTint; float cWet = 0., cIce = 0., cHide = 0., cMatte = 0.;
+          uniform sampler2D cMap, chromaMap; uniform float planar, hdr; vec3 ember = vec3(0.); uniform float cOn, cIcy, cCrust, cIron, cEarth, cDry, cFlood, cSea, cSteam, cGas, cClear, cSwing, cLock, cCells, cCloud, cBand, cFlow, cStress, cHot, cBake; uniform vec3 cSun, cTint; float cWet = 0., cIce = 0., cHide = 0., cMatte = 0.;
           // Noise bertumpuk; tiap lapis diputar supaya kisinya tidak terlihat.
           const mat3 TURN = mat3(.0, .8, .6, -.8, .36, -.48, -.6, -.48, .64);
           float f3(vec3 p, int n){ float s = 0., a = .5, t = 0.; for (int i = 0; i < 7; i++) { if (i >= n) break; s += a * n3(p); t += a; a *= .52; p = TURN * p * 2.07 + 4.3; } return s / t; }
@@ -139,15 +140,20 @@ export function createClimateView({ THREE, detail }) {
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03), crack * .8);
             glow += vec3(1.3, .42, .1) * crack * crack;
           }
+          ember = glow;                // lava, kawah panas, dan gelombang kejut; bukan lampu kota atau aurora
           ${DETAIL}`)
         .replace('#include <lights_fragment_begin>', detail.LIGHTS)
         // Bahu lembut: bagian yang sangat terang dimampatkan, bukan terpotong putih, jadi pita dan salju tetap berdetail.
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, .6 + .4 * (1. - exp(-(gl_FragColor.rgb - .6) / .4)), step(.6, gl_FragColor.rgb));`)
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, .6 + .4 * (1. - exp(-(gl_FragColor.rgb - .6) / .4)), step(.6, gl_FragColor.rgb));
+          if (hdr > .5) gl_FragColor = vec4(.14 * max(ember - .8, 0.), 1.);        // sumber bloom: hanya pijar di atas ambang`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          if (cOn > .5) normal = normalize(mix(normal, normalize(vNormal), max(cHide, .7 * cIce)));`)
+          vec3 smoothN = normalize(vNormal);
+          normal = normalize(mix(smoothN, normal, smoothstep(.04, .34, abs(dot(smoothN, normalize(vViewPosition))))));       // di tepi piringan relief memipih, supaya tidak jadi garis putih patah-patah
+          if (cOn > .5) normal = normalize(mix(normal, smoothN, max(cHide, .7 * cIce)));`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           if (cOn > .5) roughnessFactor = mix(mix(roughnessFactor, .95, cMatte), .38, cWet * (1. - cEarth * (1. - cFlood)));
+          if (dKind > 1.5 && dKind < 2.5) roughnessFactor *= mix(1., .66, smoothstep(.3, .75, dot(diffuseColor.rgb, vec3(.33))));     // es terang lebih licin daripada tanah gelap
           roughnessFactor *= 1. - .3 * cWet;`);
     };
     mat.customProgramCacheKey = () => 'climate';
@@ -182,6 +188,7 @@ export function createClimateView({ THREE, detail }) {
     set('cCells', w.cells); set('cSwing', w.swing); set('cLock', +(w.still && w.swing > 5));
     set('cCloud', gas || s.veil && r.veil > .5 ? 0 : Math.max(w.cover - s.cover0, off * w.cover) * (1 - .9 * dried));
     set('cBand', gas && r.gas > .5 ? .9 * off : 0);
+    v.scorch = r.heat + w.swing; for (let i = 0, top = 0; i < Climate.N; i++) if (s.T[i] > top) { v.scorch += s.T[i] - top; top = s.T[i]; }
     v.flow = Math.min(.09, .012 + w.speed / 1500);
     if (v.look) u.cTint.value.set(v.look.tint ?? v.look.trail ?? 0xc8b090);
     u.cOn.value = +(!(gas && r.gas > .999) && !(s.veil && r.veil > .999 && !r.gas && r.vapor < .3));
@@ -201,5 +208,14 @@ export function createClimateView({ THREE, detail }) {
     u.cStress.value += (ramp(.7, 1, stress) - u.cStress.value) * k;
   }
 
-  return { attach, draw, ease };
+  // Adakah bagian yang cukup panas untuk berpendar (lava, kawah segar, gelombang kejut)?
+  function glows(v) {
+    const { surface: s, climate: c } = v.ball?.material.userData ?? {};
+    if (!s) return false;
+    if (s.bodyT.value > 1000 || s.waveA.value > .3 || c && c.cOn.value > .5 && c.cHot.value > .01 && v.scorch > 760) return true;
+    for (let i = 0; i < s.craters.value; i++) if (s.craterT.value[i] > 1400) return true;
+    return false;
+  }
+
+  return { attach, draw, ease, glows };
 }

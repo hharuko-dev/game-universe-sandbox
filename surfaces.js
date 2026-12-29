@@ -51,6 +51,16 @@ function rough(x, y, z, big = 5, dense = .5, seed = 3) {     // tiga ukuran kawa
   craters(x, y, z, big, dense, seed, o); craters(x, y, z, big * 2.4, dense, seed + 6, o); craters(x, y, z, big * 5.6, dense * .9, seed + 13, o);
   return o;
 }
+// Retakan berbentuk sel (Voronoi): 0 di batas dua sel, makin besar ke tengahnya.
+function cracks(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+  let a = 9, b = 9;
+  for (let p = i - 1; p <= i + 1; p++) for (let q = j - 1; q <= j + 1; q++) for (let r = k - 1; r <= k + 1; r++) {
+    const d = (p + .15 + .7 * L(p, q, r) - x) ** 2 + (q + .15 + .7 * L(p + 7, q, r) - y) ** 2 + (r + .15 + .7 * L(p, q + 7, r) - z) ** 2;
+    if (d < a) { b = a; a = d; } else if (d < b) b = d;
+  }
+  return Math.sqrt(b) - Math.sqrt(a);
+}
 const stone = (dark, light, big, dense, seed, bright = 60) => (x, y, z) => {
   const c = rough(x, y, z, big, dense, seed), n = fbm(x * 3 + seed, y * 3, z * 3), g = fbm(x * 14, y * 14 + seed, z * 14, 3);
   const q = mix(dark, light, .15 + .8 * n + .5 * (g - .5) + .14 * c[0]);
@@ -66,14 +76,38 @@ const PAINT = {
     return [...ramp([[186, 146, 88], [220, 186, 126], [240, 216, 164], [250, 236, 200]], .1 + .75 * n + .4 * (m - .4)), .5];
   },
   ceres: (x, y, z) => { const q = stone([58, 57, 56], [128, 124, 120], 5, .55, 8, 40)(x, y, z), s = Math.hypot(x - .82, y - .34, z + .46); return s < .035 ? [235, 238, 240, q[3]] : q; },
+  // Tombaugh Regio: dua lobus di belahan yang sama. Lobus barat (Sputnik Planitia) cekungan es
+  // nitrogen yang halus dan bersel konveksi; sayap timur dataran tinggi berbercak yang memudar
+  // ke sekitarnya. Di baratnya Cthulhu Macula yang gelap. (e, n) = timur dan utara dari
+  // pusat hati, dalam radian; tepinya digeser noise supaya tidak terpotong lurus.
   pluto(x, y, z) {
-    const n = fbm(x * 2.6 + 4, y * 2.6, z * 2.6, 6), c = rough(x, y, z, 6, .4, 5), m = fbm(x * 12, y * 12, z * 12, 4);
-    const heart = Math.min(Math.hypot((x - .86) * 1.1, y - .18, (z - .34) * 1.2), Math.hypot(x - .8, y - .16, (z + .16) * 1.25) + .06) + .22 * (n - .5);
-    let q = ramp([[66, 42, 32], [128, 92, 70], [188, 158, 130], [214, 194, 170]], 1.5 * n - .35 + .25 * Math.abs(y) - .34 * step(.04, -.08, y + .2 * (n - .5)) * step(-.52, -.36, y + .2 * (n - .5)) + .1 * c[0]);
-    q = mix(q, [196, 160, 122], .5 * step(.5, .75, y + .2 * (n - .5)));
-    const k = step(.5, .42, heart);
-    q = mix(q, [232, 220, 202], k);
-    return [...q, .5 + (1 - k) * (.22 * c[0] + .4 * (m - .5))];
+    const n = fbm(x * 2.6 + 4, y * 2.6, z * 2.6, 6), m = fbm(x * 12, y * 12, z * 12, 4), fine = fbm(x * 38 + 3, y * 38, z * 38, 3), c = rough(x, y, z, 6, .4, 5);
+    const up = clamp(.891 * x + .306 * y + .335 * z, -1, 1), k = Math.acos(up) / Math.sqrt(Math.max(1e-6, 1 - up * up));
+    const w1 = fbm(x * 5 + 9, y * 5, z * 5, 5) - .5, w2 = fbm(x * 5, y * 5 + 21, z * 5, 5) - .5;
+    const E = k * (.352 * x - .936 * z), N = k * (-.286 * x + .952 * y - .108 * z), e = E + .26 * w1 + .05 * (m - .5), u = N + .26 * w2 + .05 * (fine - .5);
+    const oval = (a, b, p, q) => Math.hypot((e - a) / p, (u - b) / q);
+    const meet = (a, b, r) => { const h = clamp(.5 + .5 * (b - a) / r); return b + (a - b) * h - r * h * (1 - h); };
+    const west = meet(oval(-.24, .10, .34, .42), oval(-.10, -.30, .22, .34), .3), east = meet(oval(.36, .14, .36, .33), oval(.12, -.22, .30, .28), .3);
+    // Tanah dasar: utara kekuningan, sabuk khatulistiwa gelap yang terputus-putus
+    let q = ramp([[84, 56, 43], [136, 102, 79], [184, 156, 130], [212, 194, 172]], 1.35 * n - .2 + .3 * Math.abs(y) + .22 * (m - .5) + .1 * c[0]);
+    q = mix(q, [198, 168, 130], .5 * step(.5, .78, y + .25 * (n - .5)));
+    const belt = step(.10, -.06, y + .34 * (n - .5) + .1 * (m - .5)) * step(-.52, -.26, y + .34 * (n - .5));
+    const far = Math.atan2(.352 * x - .936 * z, .936 * x + .352 * z) + .5 * w1, cthulhu = step(-.40, -.66, far) * step(-2.6, -2.0, far), knuckles = step(.52, .66, fbm(x * 3.4 + 17, y * 2.2, z * 3.4, 4));
+    const tar = clamp(belt * Math.max(cthulhu, .85 * knuckles)) * (.86 + .9 * (m - .5) + .3 * (fine - .5));
+    q = mix(q, [58 + 30 * (m - .3), 36 + 20 * (m - .3), 29 + 14 * (m - .3)], .93 * tar);
+    // Sayap timur: es terang yang makin jarang ke tepi, bercampur dengan tanah di bawahnya
+    const wing = step(1.32, .62, east + .8 * (m - .5) + .5 * (n - .5)), patch = clamp(wing * (.86 + 1.5 * (fbm(x * 8 + 2, y * 8, z * 8, 5) - .5)));
+    q = mix(q, [230 + 30 * (fine - .5), 214 + 30 * (fine - .5), 192 + 28 * (fine - .5)], .92 * patch);
+    // Dataran Sputnik: tepi berbulu halus, es muda di dalam, parit antarsel, noda debu di pinggir
+    const soft = .12 + .2 * step(-.1, .16, e), plain = step(1 + soft, 1 - soft, west + (.12 + .9 * soft) * (m - .5)), deep = step(1, .55, west), hug = Math.exp(-(((west - 1.08) / .1) ** 2)) * (1 - .8 * step(-.05, .15, e));
+    const cell = plain > 0 ? cracks(x * 23 + 1.6 * w1 + .5 * m, y * 23 + 1.6 * w2, z * 23 + .5 * m) : 1, ditch = (1 - step(0, .17, cell)) * plain * deep * step(.36, .6, fbm(x * 7 + 13, y * 7, z * 7, 3)), haze = fbm(x * 6 + 31, y * 9, z * 6, 5) - .5;
+    const ice = mix([222, 203, 176], [246, 238, 222], .35 + .55 * deep + 1.1 * haze + .5 * (fine - .5));
+    q = mix(q, mix(ice, [188, 166, 140], .5 * ditch), .97 * plain);
+    // Pegunungan es air di tepi barat: bongkah terang di atas tanah gelap
+    const block = hug * step(.5, .8, ridge(x * 20, y * 20, z * 20, 3));
+    q = mix(q, [214, 200, 184], .55 * block);
+    const land = .5 + .2 * c[0] * (1 - .55 * patch) + .42 * (m - .5) + .1 * patch * (ridge(x * 26, y * 26, z * 26, 2) - .5);
+    return [...q, land + (.40 + .05 * (fine - .5) + .05 * haze - .07 * ditch - land) * plain + .2 * block];
   },
   io(x, y, z) {
     const n = fbm(x * 2.4 + 1, y * 2.4, z * 2.4 + 6, 6), m = fbm(x * 9, y * 9, z * 9, 4), o = [0, 0];

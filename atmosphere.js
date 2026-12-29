@@ -17,6 +17,9 @@ const Atmosphere = (() => {
   const G = 4 * Math.PI ** 2, G_SI = 6.6743e-11, M_KG = 1.98841e30, AU_M = 149597870700, YEAR_S = 31557600;
   const MS = AU_M / YEAR_S;              // 1 AU/tahun dalam m/detik
   const SMALL = 5e4 / AU_M;              // "objek kecil": radius sampai 50 km
+  // Benda besar (50 sampai 1000 km) lebih lebar dari atmosfernya: udara hampir tidak menahannya,
+  // jadi hanya kilat dan jalurnya yang dihitung di sini, sedangkan tabrakannya dihitung penuh.
+  const LARGE = 1e6 / AU_M;
   const EDGE = 2e-8;                     // batas atmosfer: kerapatan 2e-8 kg/m^3 (Bumi: ~120 km)
   const CH = .1, HOTTEST = 5.67e-8 * 25000 ** 4;   // koefisien panas; batas radiasi gas kejut 25.000 K
   const BURST = 6;                       // benda habis tersebar setelah melebar 6x
@@ -51,7 +54,7 @@ const Atmosphere = (() => {
     return p;
   }
   const top = b => b.air ? profile(b.air).top / AU_M : 0;     // tebal sampai batas atmosfer, AU
-  const enters = (small, planet) => !!planet.air && small.radius <= SMALL && !small.host;
+  const enters = (small, planet) => !!planet.air && small.radius <= LARGE && small.radius < planet.radius / 2 && !small.host;
 
   // Lintasan dari batas atmosfer. dir = arah dari pusat planet, vel = kecepatan
   // terhadap pusat planet (m/s). Hasil (`fate`):
@@ -143,6 +146,9 @@ const Atmosphere = (() => {
     const M = planet.mass, d = Math.hypot(...touch), v = Math.hypot(...vel), r = planet.radius + top(planet);
     const far = 2 * G * M / Math.sqrt(d * d + eps2), near = 2 * G * M / r;
     const U = Math.sqrt(Math.max(0, v * v - far) + near), out = fly(planet, body, touch.map(x => x / d), vel.map(x => x / v * U * MS), u => (u / MS) ** 2 > near - far);
+    out.big = body.radius > SMALL;
+    // Benda besar yang lolos di atas titik pusatnya tetap menyerempet tanah dengan badannya.
+    if (out.big && out.fate === 'skip') out.scrape = out.path.some(p => p[4] < body.radius * AU_M);
     if (out.fate === 'skip') {           // kembali ke laju di titik sentuh
       const back = Math.sqrt((out.end / MS) ** 2 - near + far);
       out.leave = out.vel.map(x => x / out.end * back);
@@ -151,5 +157,5 @@ const Atmosphere = (() => {
     return out;
   }
 
-  return { SMALL, MATTER, TNT, MS, AU_M, M_KG, profile, top, enters, enter, fly, matterOf };
+  return { SMALL, LARGE, MATTER, TNT, MS, AU_M, M_KG, profile, top, enters, enter, fly, matterOf };
 })();

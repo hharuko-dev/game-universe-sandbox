@@ -1,4 +1,4 @@
-// Dekode peta 8K di luar thread utama. Hanya kanal yang dipakai yang dikirim kembali,
+// Dekode peta besar di luar thread utama. Hanya kanal yang dipakai yang dikirim kembali,
 // per jalur 256 baris, dari baris terbawah (urutan texture WebGL).
 onmessage = async ({ data: { id, blob, channels } }) => {
   try {

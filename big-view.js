@@ -1,5 +1,5 @@
 // ============================================================
-// PETA 4K DAN 8K, DAN ANGGARAN MEMORI GPU (Fase 9, 11).
+// PETA PERMUKAAN DAN ANGGARAN MEMORI GPU (Fase 9, 11, 12).
 //
 // Peta besar tidak pernah didekode atau diunggah sekaligus di thread utama: big-worker.js
 // mendekodenya, lalu paling banyak ~4 MB dikirim ke GPU tiap frame, jadi gambar tidak tersendat.
@@ -10,7 +10,7 @@
 // yang tidak terhitung.
 // ============================================================
 const MB = 2 ** 20;
-export const LIMIT = 750 * MB, RESERVE = 70 * MB;
+export const LIMIT = 2048 * MB, RESERVE = 248 * MB;
 const STRIP = 4 * MB, HANDS = Math.min(3, Math.max(1, (self.navigator?.hardwareConcurrency || 2) - 1));
 
 export function createBig({ THREE, renderer, anisotropy, extra }) {
@@ -18,7 +18,8 @@ export function createBig({ THREE, renderer, anisotropy, extra }) {
   const busy = new Set(), hands = [];
   let turn = 0, hired = 0, booked = 0;
   const LAYERS = new Map([[THREE.RedFormat, 1], [THREE.RGFormat, 2], [THREE.RGBAFormat, 4]]);
-  function hold(t, w = t.image.width, h = t.image.height) {
+  function hold(t, w = t.image.width, h = t.image.height, name = '') {
+    if (name) t.name = name;
     held.set(t, w * h * (LAYERS.get(t.format) ?? 4) * (t.generateMipmaps ? 4 / 3 : 1));
     t.addEventListener('dispose', () => held.delete(t));
     return t;
@@ -28,19 +29,28 @@ export function createBig({ THREE, renderer, anisotropy, extra }) {
     return size.x * size.y * (4 * 8 + 8 + 5) + extra(size.x * size.y);
   }
   const textures = () => { let n = 0; for (const b of held.values()) n += b; return n; };
-  const used = () => textures() + targets() + booked;
+  let solid = 0;                       // buffer geometri, dihitung ulang oleh measure()
+  const used = () => textures() + targets() + booked + solid;
+  const seen = new Set();
+  function measure(scene) {
+    seen.clear(); solid = 0;
+    const count = g => { if (!g || seen.has(g)) return; seen.add(g); for (const k in g.attributes) solid += g.attributes[k].array?.byteLength ?? 0; solid += g.index?.array.byteLength ?? 0; };
+    scene.traverse(o => { count(o.geometry); if (o.userData.globes) for (const k in o.userData.globes) count(o.userData.globes[k]); if (o.isInstancedMesh) solid += o.instanceMatrix.array.byteLength + (o.instanceColor?.array.byteLength ?? 0); });
+    return used();
+  }
+  const list = () => [...held].map(([t, bytes]) => ({ name: t.name || 'gambar kecil', w: t.image?.width ?? 0, h: t.image?.height ?? 0, bytes }));
   const room = bytes => used() + bytes <= LIMIT - RESERVE;
   const book = bytes => { booked += bytes; let open = true; return () => { if (open) booked -= bytes; open = false; }; };
 
   // Hasil: texture, atau null bila dibatalkan (alive() = false). born() dipanggil saat memorinya
-  // dialokasikan. late = boleh menunggu: peta 8K antre di belakang peta 4K, satu per satu.
-  function load(file, channels, alive, { born = () => {}, late = false } = {}) {
-    return new Promise((ok, fail) => { queue.push({ id: ++turn, file, channels, alive, born, late, ok, fail }); next(); });
+  // dialokasikan. late = boleh menunggu di belakang yang lain, satu per satu; first = didahulukan (benda yang difokus).
+  function load(file, channels, alive, { born = () => {}, late = false, first = false } = {}) {
+    return new Promise((ok, fail) => { queue[first ? 'unshift' : 'push']({ id: ++turn, file, channels, alive, born, late, ok, fail }); next(); });
   }
   // Piksel yang sudah ada di memori (dunia rekaan) menempuh jalur yang sama. Baris pertamanya di atas.
-  function stream({ data, w, h }, channels, alive) {
+  function stream({ data, w, h }, channels, alive, file = 'permukaan rekaan') {
     return new Promise((ok, fail) => {
-      const job = { id: ++turn, channels, alive, flip: true, born() {}, ok, fail };
+      const job = { id: ++turn, file, channels, alive, flip: true, born() {}, ok, fail };
       job.stop = finish(job);
       jobs.set(job.id, job);
       ready.push({ id: job.id, w, h });
@@ -90,7 +100,7 @@ export function createBig({ THREE, renderer, anisotropy, extra }) {
         t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
         t.generateMipmaps = true; t.anisotropy = anisotropy; t.wrapS = THREE.RepeatWrapping; t.flipY = !!job.flip; t.needsUpdate = true;
         renderer.initTexture(t);
-        hold(t);
+        hold(t, m.w, m.h, job.file);
         job.born();                    // mulai sekarang terhitung lewat hold()
         continue;
       }
@@ -105,5 +115,5 @@ export function createBig({ THREE, renderer, anisotropy, extra }) {
     }
   }
   const drop = () => { queue.splice(0).forEach(j => j.ok(null)); for (const j of [...jobs.values()]) j.stop('ok', null); ready.length = 0; };
-  return { hold, load, stream, pump, room, book, used, textures, targets, drop, get idle() { return !jobs.size && !queue.length; } };
+  return { hold, load, stream, pump, room, book, used, textures, targets, measure, list, drop, get solid() { return solid; }, get idle() { return !jobs.size && !queue.length; } };
 }

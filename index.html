@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--type:"Plus Jakarta Sans",system-ui,sans-serif;--bg:#080808;--panel:rgba(18,18,20,.92);--solid:#121214;--line:#2a2a2e;--ink:#eaeaea;--soft:#9a9aa0;--field:#1a1a1d;--hover:#212125;--accent:#7c6af6;--fill:#6e56cf;--h:32px;--dock:60px;--side:0px;--up:0px}
+:root{color-scheme:dark;--type:"Plus Jakarta Sans",system-ui,sans-serif;--bg:#080808;--panel:rgba(18,18,20,.92);--solid:#121214;--line:#2a2a2e;--ink:#eaeaea;--soft:#9a9aa0;--field:#1a1a1d;--hover:#212125;--down:#2a2a2f;--accent:#7c6af6;--fill:#6e56cf;--h:32px;--dock:60px;--side:0px;--up:0px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 var(--type);letter-spacing:.005em;font-variant-numeric:tabular-nums;overflow:hidden}
@@ -24,16 +24,17 @@ a{color:inherit}
 
 /* Kontrol dasar */
 button,select,input[type=text],input[type=search]{height:var(--h);border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);font:500 13px var(--type);letter-spacing:.005em}
-button{padding:0 10px;white-space:nowrap;cursor:pointer}
+button{padding:0 8px;white-space:nowrap;cursor:pointer}
 select{padding:0 4px;cursor:pointer;text-overflow:ellipsis}
 input[type=text],input[type=search]{padding:0 8px;font-weight:400}
 input::placeholder{color:var(--soft);opacity:1}
-button:hover,select:hover{background:var(--hover)}
-button:disabled,select:disabled,input:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled),select:hover:not(:disabled){background:var(--hover)}
+button:active:not(:disabled),select:active:not(:disabled){background:var(--down)}
+button:disabled,select:disabled,input:disabled{opacity:.4;cursor:not-allowed}
 :is(button,select,input,summary,a,.tip):focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .flat{border-color:transparent;background:none}
-.flat:hover{background:var(--hover)}
+.flat:hover:not(:disabled){background:var(--hover)}.flat:active:not(:disabled){background:var(--down)}
 .only{width:var(--h);padding:0;display:inline-grid;place-items:center;flex:none}
 .on,.flat[aria-pressed=true],.flat[aria-checked=true]{color:var(--accent)}
 input[type=range]{-webkit-appearance:none;appearance:none;height:22px;margin:0;background:none;cursor:pointer;width:100%}
@@ -41,24 +42,24 @@ input[type=range]::-webkit-slider-runnable-track{height:2px;background:#46464d}
 input[type=range]::-moz-range-track{height:2px;background:#46464d}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-4px;border:0;border-radius:50%;background:var(--ink)}
 input[type=range]::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:var(--ink)}
-.switch{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:0;border:0;border-radius:0;background:none!important;font-weight:400;text-align:left}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:0;border:0;border-radius:0;background:none!important;font-weight:400;text-align:left}
 .switch::after{content:"";flex:none;width:26px;height:14px;border-radius:7px;background:radial-gradient(circle at 7px 50%,#121214 4.5px,transparent 5px) #5b5b63}
 .switch[aria-pressed=true]::after{background:radial-gradient(circle at 19px 50%,#121214 4.5px,transparent 5px) var(--ink)}
 .seg{display:flex;border:1px solid var(--line);border-radius:4px;background:var(--field)}
-.seg button{flex:1;border:0;border-radius:3px;background:none;color:var(--soft);padding:0 8px;height:calc(var(--h) - 2px)}
+.seg button{flex:1;border:0;border-radius:4px;background:none;color:var(--soft);padding:0 8px;height:calc(var(--h) - 2px)}
 .seg button:hover{color:var(--ink)}
 .seg [aria-pressed=true]{background:#303036;color:var(--ink)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:12px;min-height:calc(var(--h) + 4px);color:var(--soft)}
 .row>:last-child{width:100%}
-.row b,.row dd{margin:0;font-weight:500;color:var(--ink);text-align:right}
+.row b,.row dd{margin:0;font-weight:500;color:var(--ink);text-align:right;white-space:nowrap}
 dl{margin:0}
 .note{margin:0;color:var(--soft)}
 .note:empty{display:none}
-.keys{display:flex;gap:8px;margin-bottom:8px}.keys .ic{width:18px;height:18px}.keys button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.keys{display:flex;gap:8px;margin-bottom:8px}.keys .ic{width:18px;height:18px}.keys button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .keys>button{flex:1 1 auto}
 
 /* Dock */
-.dock{position:fixed;inset:auto 0 0;height:var(--dock);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:0 12px;background:var(--solid);border-top:1px solid var(--line);z-index:4}
+.dock{position:fixed;inset:auto 0 0;height:var(--dock);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 12px;background:var(--solid);border-top:1px solid var(--line);z-index:4}
 .dock>div{display:flex;align-items:center;gap:4px}
 .dock .end{justify-content:flex-end}
 .dock .only{--h:36px}
@@ -66,9 +67,9 @@ dl{margin:0}
 #play svg{width:16px;height:16px;fill:currentColor}
 #play .go,#play.paused .stop{display:none}
 #play.paused .go{display:block}
-.acts{justify-content:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:2px!important;height:100%;padding:0 10px;border-inline:1px solid var(--line)}
-.acts button{flex:0 0 auto;height:48px;min-width:52px;padding:0 6px;display:grid;justify-items:center;align-content:center;gap:4px;border-color:transparent;background:none;color:var(--soft);font-size:11px;font-weight:500;line-height:1.2;letter-spacing:.02em}
-.acts button:hover:not(:disabled){color:var(--ink);background:var(--hover)}
+.acts{justify-content:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:2px!important;height:100%;padding:0 8px;border-inline:1px solid var(--line)}
+.acts button{flex:0 0 auto;height:48px;min-width:52px;padding:0 4px;display:grid;justify-items:center;align-content:center;gap:4px;border-color:transparent;background:none;color:var(--soft);font-size:11px;font-weight:500;line-height:1.2;letter-spacing:.02em}
+.acts button:hover:not(:disabled){color:var(--ink);background:var(--hover)}.acts button:active:not(:disabled){background:var(--down)}
 .acts [aria-pressed=true]{color:var(--ink)}.acts [aria-pressed=true] .ic{color:var(--accent)}
 .time{flex:none;width:106px;line-height:1.4}
 .time b{display:block;font-weight:500}
@@ -77,61 +78,61 @@ dl{margin:0}
 #rate{font-weight:500;line-height:1.2;white-space:nowrap}
 .pace input{height:14px}
 #spawn{width:40px;border-radius:4px;background:var(--fill);border-color:var(--fill);color:#fff;margin-right:6px}
-#spawn:hover{background:var(--accent)}
+#spawn:hover:not(:disabled){background:var(--accent)}#spawn:active:not(:disabled){background:var(--fill)}
 .duo{display:flex;margin-right:6px}
-.end button{height:36px;display:flex;align-items:center;gap:7px;color:var(--soft);font-weight:500}
+.end button{height:36px;display:flex;align-items:center;gap:8px;color:var(--soft);font-weight:500}
 .end button:hover{color:var(--ink)}
 .dock [aria-expanded=true]:not(#spawn){background:var(--hover);color:var(--ink)}
 .dock [aria-expanded=true]:not(#spawn) .ic{color:var(--accent)}
 
 /* Laci bawah */
 .sheet{position:fixed;left:0;right:var(--side);bottom:var(--dock);max-height:min(330px,48vh);display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);z-index:3}
-.sheet>header{flex:none;display:flex;align-items:center;gap:4px;height:46px;padding:0 8px 0 16px;border-bottom:1px solid var(--line)}
+.sheet>header{flex:none;display:flex;align-items:center;gap:4px;height:48px;padding:0 8px 0 16px;border-bottom:1px solid var(--line)}
 .sheet h2{margin:0;font-size:13px;font-weight:600}
 .sheet header .shut{margin-left:auto}
 .sheet header [type=search]{width:170px;margin-left:auto}
 .sheet header [type=search]+.shut{margin-left:4px}
 .wide{display:flex;flex:1 1 auto;min-height:0}
 .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#46464d transparent}
-.tiles{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));align-content:start;gap:6px;padding:12px 14px}
-.tiles button{height:auto;min-height:92px;padding:10px 6px 8px;display:grid;justify-items:center;align-content:start;gap:8px;border-color:transparent;background:none;font-weight:400;font-size:12px;line-height:1.35;letter-spacing:.01em;white-space:normal;color:var(--soft)}
+.tiles{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));align-content:start;gap:8px;padding:12px 16px}
+.tiles button{height:auto;min-height:92px;padding:8px 8px 8px;display:grid;justify-items:center;align-content:start;gap:8px;border-color:transparent;background:none;font-weight:400;font-size:12px;line-height:1.35;letter-spacing:.01em;white-space:normal;color:var(--soft)}
 .tiles button:hover{background:var(--hover);color:var(--ink)}
 .tiles [aria-pressed=true]{border-color:var(--accent);background:var(--field);color:var(--ink)}
 .tiles .ic{width:32px;height:32px;margin:7px;stroke-width:.9;color:var(--ink)}
 .thumb{display:block;width:46px;height:46px;background:url(maps/thumbs.webp) 0 0/800% 400% no-repeat;flex:none}
-.aside{flex:none;width:292px;padding:12px 16px;border-left:1px solid var(--line);display:grid;align-content:start;gap:5px}
+.aside{flex:none;width:292px;padding:12px 16px;border-left:1px solid var(--line);display:grid;align-content:start;gap:4px}
 .aside .row{grid-template-columns:auto minmax(0,154px);justify-content:space-between}
-.aside .unit{grid-template-columns:minmax(0,1fr) 58px}
+.aside .unit{grid-template-columns:minmax(0,1fr) 64px}
 .aside .seg{margin-bottom:4px}
 #gen,#gen>div,#rules{display:grid;gap:2px}.code{display:flex;gap:4px}.code input{flex:1;width:100%}
 .aside .beam3{grid-template-columns:auto minmax(0,1fr) 40px}.beam3 b{white-space:nowrap}#gen dl .row{min-height:24px}#gen hr{width:100%;margin:6px 0;border:0;border-top:1px solid var(--line)}#gen-keep{margin-top:4px}
 .dot{display:block;width:20px;height:20px;border-radius:50%;background:var(--c)}
 .cats{display:flex;gap:2px;align-self:stretch;margin-left:-6px}
-.cats button{height:100%;display:flex;align-items:center;gap:6px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--soft);padding:0 10px}
+.cats button{height:100%;display:flex;align-items:center;gap:8px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--soft);padding:0 8px}
 .cats button:hover{color:var(--ink)}
 .cats [aria-selected=true]{border-color:var(--accent);color:var(--ink)}
 .none{color:var(--soft);margin:6px 0;grid-column:1/-1}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 32px;padding:12px 16px 16px;width:100%;align-content:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 32px;padding:12px 16px 16px;width:100%;align-content:start}
 .cols h3{margin:0 0 2px;font-size:12px;letter-spacing:.02em;font-weight:500;color:var(--soft);min-height:20px}
-.cols section{display:grid;align-content:start;gap:6px}
-#objects{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px;padding:8px 10px;width:100%;align-content:start}
-#objects button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;height:36px;padding:0 10px 0 8px;border-color:transparent;background:none;font-weight:400;text-align:left}
+.cols section{display:grid;align-content:start;gap:8px}
+#objects{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px;padding:8px 8px;width:100%;align-content:start}
+#objects button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;height:36px;padding:0 8px 0 8px;border-color:transparent;background:none;font-weight:400;text-align:left}
 #objects button>:nth-child(2){overflow:hidden;text-overflow:ellipsis}
 #objects .thumb{width:20px;height:20px}#objects .ic{width:18px;height:18px}
 #objects i{font-style:normal;font-size:12px;color:var(--soft)}
 #objects button:hover{background:var(--hover)}
 #objects [aria-current=true]{background:#303036}
-.beam{display:grid;grid-template-columns:auto minmax(0,1fr) 88px;align-items:center;gap:10px;min-height:var(--h);color:var(--soft)}
+.beam{display:grid;grid-template-columns:auto minmax(0,1fr) 88px;align-items:center;gap:8px;min-height:var(--h);color:var(--soft)}
 .beam output,.beam b{color:var(--ink);text-align:right;font-weight:500;white-space:nowrap}
 
 /* Menu kiri atas */
-#toggle{position:fixed;top:10px;left:10px;--h:34px;background:var(--panel);z-index:3}
-#crumbs{position:fixed;top:10px;left:52px;display:flex;gap:6px;z-index:2}
-#crumbs button{height:34px;background:var(--panel)}
+#toggle{position:fixed;top:8px;left:8px;--h:32px;background:var(--panel);z-index:3}
+#crumbs{position:fixed;top:8px;left:48px;display:flex;gap:8px;z-index:2}
+#crumbs button{height:32px;background:var(--panel)}
 #crumbs button:hover{background:var(--hover)}
-#drawer{position:fixed;top:0;left:0;bottom:var(--dock);width:300px;max-width:100%;background:var(--panel);border-right:1px solid var(--line);z-index:4}
-#drawer>header{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 6px 0 14px;font-weight:600;border-bottom:1px solid var(--line)}
-#drawer section{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+#drawer{position:fixed;top:0;left:0;bottom:var(--dock);width:300px;max-width:100%;background:var(--solid);border-right:1px solid var(--line);z-index:4}
+#drawer>header{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 8px 0 16px;font-weight:600;border-bottom:1px solid var(--line)}
+#drawer section{padding:16px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px}
 #drawer h3{margin:0;font-size:12px;letter-spacing:.02em;font-weight:500;color:var(--soft)}
 #drawer .row{min-height:30px}
 #drawer kbd{font:inherit;color:var(--ink)}
@@ -139,53 +140,55 @@ dl{margin:0}
 
 /* Inspector */
 #inspector{position:fixed;top:0;right:0;bottom:var(--dock);width:324px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:3}
-#inspector>header{flex:none;display:flex;align-items:flex-start;gap:2px;padding:14px 8px 12px 18px}
+#inspector>header{flex:none;display:flex;align-items:flex-start;gap:2px;padding:16px 8px 12px 16px}
 #inspector h2{flex:1;margin:0;font-size:17px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 #kind{display:block;font-size:12px;color:var(--soft);font-weight:400;margin-top:2px}
 #shot{flex:none;display:block;width:100%;height:124px;background:#0a0a0b;border-block:1px solid var(--line)}
 #sheet{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #tabs{flex:none;display:flex;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;height:54px;padding:0;display:grid;justify-items:center;align-content:center;gap:4px;letter-spacing:.01em;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--soft);font-size:11px}
+#tabs button{flex:1;height:56px;padding:0;display:grid;justify-items:center;align-content:center;gap:4px;letter-spacing:.01em;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--soft);font-size:11px}
 #tabs button:hover{color:var(--ink)}
 #tabs .ic{width:18px;height:18px}
 #tabs [aria-selected=true]{border-color:var(--accent);color:var(--ink)}
 #tabs [aria-selected=true] .ic{color:var(--accent)}
-.page{flex:1 1 auto;min-height:0;padding:12px 18px;display:grid;align-content:start}
-.page .row{grid-template-columns:auto minmax(0,1fr);min-height:34px;--h:28px}
+.page{flex:1 1 auto;min-height:0;padding:12px 16px;display:grid;align-content:start}
+.page .row{grid-template-columns:auto minmax(0,1fr);min-height:32px;--h:28px}
 .page .set{grid-template-columns:minmax(0,1fr) 168px}.page .set:has(.unit){grid-template-columns:minmax(0,1fr) 192px}#tough .set:has(.unit){grid-template-columns:minmax(0,1fr) 134px}
 .page .slide{grid-template-columns:104px minmax(0,1fr) 66px;gap:8px}.slide b{white-space:nowrap}.page .pulsar{grid-template-columns:92px minmax(0,1fr) 84px}
 .page hr{width:100%;margin:10px 0;border:0;border-top:1px solid var(--line)}
 .unit{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:4px}#tough .unit{grid-template-columns:minmax(0,1fr) 24px}
-.page .unit input{padding:0 6px}
+.page .unit input{padding:0 4px 0 2px}
 .unit input{width:100%;text-align:right}
 .unit select{width:100%;padding:0 2px;font-weight:400}
-.unit i{line-height:var(--h);font-style:normal;color:var(--soft);padding-left:5px}
+.unit i{line-height:var(--h);font-style:normal;color:var(--soft);padding-left:4px}
 .unit input[aria-invalid=true]{border-color:#c96f60}
 #about{margin:0 0 10px;line-height:1.55}
 .tip{text-decoration:underline dotted #66666e;text-underline-offset:3px;cursor:help}
-#hint{position:fixed;z-index:9;top:0;left:0;max-width:min(260px,calc(100% - 16px));padding:6px 9px;border:1px solid #3a3a40;border-radius:4px;background:#1a1a1d;font-size:12px;white-space:pre-line;pointer-events:none}
-#stack{display:flex;height:10px;overflow:hidden;gap:1px;margin:4px 0 10px;border-radius:3px}#stack i{background:var(--c)}
+#hint{position:fixed;z-index:9;top:0;left:0;max-width:min(260px,calc(100% - 16px));padding:8px 8px;border:1px solid #3a3a40;border-radius:4px;background:#1a1a1d;font-size:12px;white-space:pre-line;pointer-events:none}
+#stack{display:flex;height:10px;overflow:hidden;gap:1px;margin:4px 0 10px;border-radius:4px}#stack i{background:var(--c)}
 .stuff>span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:2px;background:var(--c)}#stuffs{margin-bottom:8px}
 #spin-say{display:block;color:var(--soft);text-align:right}
 #zones{display:block;width:100%;height:118px;margin-top:6px;touch-action:pan-y}#zones text{fill:var(--soft);font-size:11px}
 #zones .grid{stroke:#2a2a2e}#zones .zero{stroke:#5a5a5a;stroke-dasharray:3 3}#zones .now{fill:none;stroke:#eaeaea;stroke-width:1.5;stroke-linejoin:round}#zones .cap{fill:#8fb4d0}#zones .at{stroke:#9a9aa0}
 #zones-say{min-height:18px;margin-bottom:6px}
 #life-keys{margin-top:6px}#life-set .slide{grid-template-columns:80px minmax(0,1fr) 98px}
-#say{flex:none;margin:0;padding:0 18px 8px;color:var(--soft)}#say:empty{display:none}
-#quick{flex:none;display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+#say{flex:none;margin:0;padding:0 16px 8px;color:var(--soft)}#say:empty{display:none}
+#quick{flex:none;display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
 #quick>button:not(.only){flex:1}
 #grip{display:none}
-#untuck{position:fixed;right:0;top:10px;height:34px;display:flex;align-items:center;gap:4px;padding:0 10px 0 4px;border-right:0;border-radius:4px 0 0 4px;background:var(--panel);z-index:3}
+#untuck{position:fixed;right:0;top:8px;height:32px;display:flex;align-items:center;gap:4px;padding:0 8px 0 4px;border-right:0;border-radius:4px 0 0 4px;background:var(--panel);z-index:3}
 #untuck:hover{background:var(--hover)}
 
 /* Di atas viewport */
-#note{position:absolute;left:calc(50% - var(--side)/2);bottom:calc(var(--up) + 12px);transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - var(--side) - 24px));text-align:center;color:var(--ink);text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
-#legend{position:absolute;left:12px;bottom:calc(var(--up) + 12px);margin:0;color:var(--soft);font-size:12px;pointer-events:none}
-.tag{position:absolute;top:0;left:0;font-size:12px;color:#c9c9c9;pointer-events:none;text-shadow:0 0 4px #000,0 0 1px #000}
+#note{position:absolute;left:calc(50% - var(--side)/2);bottom:calc(var(--up) + 12px);transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - var(--side) - 24px));text-align:center;color:var(--ink);text-shadow:0 1px 2px #000;pointer-events:none}
+#status{position:absolute;left:12px;bottom:calc(var(--up) + 8px);display:flex;gap:12px;margin:0;color:var(--soft);font-size:11px;line-height:16px;white-space:nowrap;cursor:default}
+#status span{display:inline-block}#s-fps{min-width:40px}#s-ms{min-width:44px}#s-gpu{min-width:112px}#status .bad{color:#d98a7a}
+#legend{position:absolute;left:12px;bottom:calc(var(--up) + 32px);margin:0;color:var(--soft);font-size:12px}
+.tag{position:absolute;top:0;left:0;font-size:12px;color:#c9c9c9;pointer-events:none;text-shadow:0 1px 2px #000}
 .boom,.omen,#speed{padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);text-shadow:none;white-space:nowrap}
-.fly{padding:1px 6px;background:var(--panel);border-radius:4px;text-shadow:none;white-space:nowrap}
-#signs{position:absolute;top:12px;left:calc(50% - var(--side)/2);transform:translateX(-50%);display:grid;justify-items:center;gap:6px;z-index:1;max-width:calc(100% - var(--side) - 24px)}
-#signs button{height:auto;padding:6px 12px 6px 10px;display:flex;align-items:baseline;gap:7px;background:var(--panel);color:var(--ink);font-weight:400;border-radius:5px;animation:sign 6s both}
+.fly{padding:1px 8px;background:var(--panel);border-radius:4px;text-shadow:none;white-space:nowrap}
+#signs{position:absolute;top:12px;left:calc(50% - var(--side)/2);transform:translateX(-50%);display:grid;justify-items:center;gap:8px;z-index:1;max-width:calc(100% - var(--side) - 24px)}
+#signs button{height:auto;padding:8px 12px 8px 8px;display:flex;align-items:baseline;gap:8px;background:var(--panel);color:var(--ink);font-weight:400;border-radius:4px;animation:sign 6s both}
 #signs b{font-weight:600}#signs button::before{content:"";align-self:center;width:7px;height:7px;border-radius:50%;background:#9a9aa0}#signs .bad::before{background:#d98a7a}#signs .cold::before{background:#8fb8d8}#signs .warm::before{background:#dcb878}#signs .good::before{background:#8fbb9c}
 @keyframes sign{0%{opacity:0;translate:0 -6px}4%,88%{opacity:1;translate:0 0}100%{opacity:0}}
 #tug{position:absolute;top:0;left:0;pointer-events:none}#tug i{position:absolute;width:120px;height:120px;margin:-60px;border:1.5px solid var(--ink);border-radius:50%;animation:tug 1.1s linear infinite}#tug i+i{animation-delay:-.55s}#tug.repel i{animation-direction:reverse}
@@ -203,25 +206,25 @@ dl{margin:0}
 #step{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 
 #chart{position:fixed;inset:0 0 var(--dock);display:flex;flex-direction:column;background:#080808;z-index:3}
-#chart>header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:50px;padding:7px 8px 7px 16px;border-bottom:1px solid var(--line)}
+#chart>header{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:50px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
 #chart h2{margin:0;font-size:13px;font-weight:600}#chart .shut{margin-left:auto}#chart label{display:flex;align-items:center;gap:8px;color:var(--soft)}#chart .switch{width:auto}#chart .seg button{flex:none}
 #chart-plot{flex:1;min-height:0;position:relative}#chart-plot canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#chart-hint{position:absolute;top:0;left:0;display:grid;gap:2px;padding:7px 10px;border:1px solid #3a3a40;border-radius:4px;background:#1a1a1d;font-size:12px;color:var(--soft);pointer-events:none;white-space:nowrap}#key b,#key i{font-weight:400;font-style:normal}#chart-hint b{color:var(--ink);font-weight:600}
-#guide{position:fixed;left:10px;bottom:calc(var(--dock) + var(--up,0px) + 12px);width:min(290px,calc(100% - 20px));padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--solid);z-index:5}
-#guide header{display:flex;justify-content:space-between;gap:10px}#guide b{font-weight:600}#guide i{font-style:normal;color:var(--soft)}#guide p{margin:6px 0 10px}#guide footer{display:flex;gap:8px}#guide button{--h:30px}
+#chart-hint{position:absolute;top:0;left:0;display:grid;gap:2px;padding:8px 8px;border:1px solid #3a3a40;border-radius:4px;background:#1a1a1d;font-size:12px;color:var(--soft);pointer-events:none;white-space:nowrap}#key b,#key i{font-weight:400;font-style:normal}#chart-hint b{color:var(--ink);font-weight:600}
+#guide{position:fixed;left:10px;bottom:calc(var(--dock) + var(--up,0px) + 12px);width:min(290px,calc(100% - 20px));padding:12px 16px;border:1px solid var(--line);border-radius:4px;background:var(--solid);z-index:5}
+#guide header{display:flex;justify-content:space-between;gap:8px}#guide b{font-weight:600}#guide i{font-style:normal;color:var(--soft)}#guide p{margin:6px 0 10px}#guide footer{display:flex;gap:8px}#guide button{--h:30px}
 .spot{outline:2px solid var(--accent)!important;outline-offset:2px;border-radius:4px}
 #guides{display:grid;gap:2px;margin:0 -8px}#guides button{border-color:transparent;background:none;text-align:left;padding:0 8px;font-weight:400}#guides button:hover{background:var(--hover)}
-#saves{display:grid;gap:2px}#saves div{display:flex;gap:2px;--h:32px}#saves div>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;border-color:transparent;background:none;font-weight:400;padding:0 6px}#saves div>:first-child:hover{background:var(--hover)}
-#key{position:absolute;left:12px;bottom:calc(var(--up) + 34px);display:grid;gap:4px;font-size:12px;color:var(--soft);pointer-events:none}#key span{display:flex;justify-content:space-between;gap:20px}#key canvas{width:190px;height:6px;border-radius:2px}
+#saves{display:grid;gap:2px}#saves div{display:flex;gap:2px;--h:32px}#saves div>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;border-color:transparent;background:none;font-weight:400;padding:0 8px}#saves div>:first-child:hover{background:var(--hover)}
+#key{position:absolute;left:12px;bottom:calc(var(--up) + 56px);display:grid;gap:4px;font-size:12px;color:var(--soft)}#key span{display:flex;justify-content:space-between;gap:20px}#key canvas{width:190px;height:6px;border-radius:2px}
 #unhide{position:fixed;right:10px;bottom:10px;z-index:6;background:var(--panel);opacity:.75}
-.bare .dock,.bare .sheet,.bare #inspector,.bare #drawer,.bare #toggle,.bare #crumbs,.bare #untuck,.bare #tags,.bare #omens,.bare #lpoints,.bare #ring,.bare #signs,.bare #note,.bare #legend,.bare #key,.bare #guide{display:none!important}
+.bare .dock,.bare .sheet,.bare #inspector,.bare #drawer,.bare #toggle,.bare #crumbs,.bare #untuck,.bare #tags,.bare #omens,.bare #lpoints,.bare #ring,.bare #signs,.bare #note,.bare #legend,.bare #status,.bare #key,.bare #guide{display:none!important}
 @media(max-height:700px){#shot{height:84px}}
-@media(max-width:1259px){:root{--dock:112px}.dock{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:56px 52px;row-gap:0;align-content:start}.acts{grid-area:2/1/3/-1;border:0;border-top:1px solid var(--line);margin:0 -12px;justify-content:safe center;padding:0 10px}.end{grid-area:1/3}}
+@media(max-width:1259px){#view:has(#note:not(:empty)) #status{visibility:hidden}:root{--dock:112px}.dock{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:56px 52px;row-gap:0;align-content:start}.acts{grid-area:2/1/3/-1;border:0;border-top:1px solid var(--line);margin:0 -12px;justify-content:safe center;padding:0 8px}.end{grid-area:1/3}}
 @media(max-width:1080px){.end button span{display:none}.end button{width:36px;padding:0;justify-content:center}.cats button span{display:none}}
-@media(max-width:820px){.pace{width:96px}.dock{gap:6px}}
+@media(max-width:820px){.pace{width:96px}.dock{gap:8px}}
 @media(pointer:coarse){:root{--h:40px}.dock .only,.end button{--h:44px;height:44px}.end button{width:44px}select,input[type=text],input[type=search]{font-size:16px}#objects button{height:44px}
 .page .row{--h:38px;min-height:40px}.page .set:has(.unit){grid-template-columns:minmax(0,1fr) 224px}input[type=range]{height:36px}.pace input{height:22px}input[type=range]::-webkit-slider-thumb{width:18px;height:18px;margin-top:-8px}input[type=range]::-moz-range-thumb{width:18px;height:18px}#tabs button{height:50px}}
-@media(max-width:640px){
+@media(max-width:640px){#status{display:none}
 :root{--dock:156px}
 .dock{grid-template-columns:auto 1fr;grid-template-rows:52px 48px 52px;gap:0;padding:0 8px 4px}.dock .mid{grid-area:2/1}.dock .end{grid-area:2/2}.dock .acts{grid-area:3/1/4/-1;margin:0 -8px}#signs{top:52px}
 .dock .start{grid-column:1/-1;justify-content:space-between}.pace{flex:1;width:auto;max-width:190px}.time{width:92px}
@@ -234,7 +237,7 @@ dl{margin:0}
 .sheet header [type=search]{width:118px;flex:0 1 auto}.cats button{padding:0 8px}
 #drawer{width:100%;background:var(--solid)}
 #inspector{top:auto;bottom:var(--dock);left:0;width:auto;max-height:46vh;border-left:0;border-top:1px solid var(--line)}
-#shot{display:none}#inspector>header{padding:0 2px 4px 14px;align-items:center}#kind{display:inline;margin-left:8px}
+#shot{display:none}#inspector>header{padding:0 2px 4px 16px;align-items:center}#kind{display:inline;margin-left:8px}
 #inspector #tuck{display:none}
 .boom{display:none}
 #guide{bottom:auto;top:52px;left:8px;right:8px;width:auto}#key{bottom:calc(var(--up) + 30px)}
@@ -319,6 +322,7 @@ dl{margin:0}
   <div id="ring" hidden></div>
   <div id="tug" hidden><i></i><i></i></div>
   <div id="signs" role="log" aria-label="Akibat percobaan"></div>
+  <p id="status" aria-hidden="true"><span id="s-fps">– FPS</span><span id="s-ms">– ms</span><span id="s-gpu">VRAM – / 2 GB</span><span id="s-gl">WebGL 2</span></p>
   <p id="legend" hidden></p>
   <div id="key" hidden><b></b><canvas width="190" height="6"></canvas><span><i></i><i></i></span></div>
   <p id="note" aria-live="polite" style="margin:0"></p>
@@ -337,7 +341,9 @@ dl{margin:0}
   </section>
   <section><h3>Data simulasi</h3>
     <dl>
-      <div class="row"><dt>FPS</dt><dd id="fps">–</dd></div>
+      <div class="row"><dt>FPS · per frame</dt><dd id="fps">–</dd></div>
+      <div class="row"><dt class="tip" data-tip="Dihitung dari ukuran semua texture, geometri, dan target gambar yang ada di GPU. Browser tidak memberi angka dari kartu grafisnya.">Memori GPU</dt><dd id="gpu">–</dd></div>
+      <div class="row"><dt>WebGL</dt><dd id="gl">–</dd></div>
       <div class="row"><dt>Galat energi maks.</dt><dd><span id="err">0</span><sup id="exp"></sup></dd></div>
       <div class="row"><dt>Sub-step per frame</dt><dd id="sub">1</dd></div>
       <div class="row" id="earth-row"><dt>Bumi–Matahari</dt><dd id="dist"></dd></div>
@@ -735,7 +741,7 @@ async function start() {
   const { createGuard } = await import('./guard-view.js');
   const { createAir } = await import('./air-view.js');
   const { createDetail, KIND } = await import('./detail-view.js');
-  const { createBig } = await import('./big-view.js');
+  const { createBig, LIMIT } = await import('./big-view.js');
   const { createSky, AT_FAR, galaxyFrame } = await import('./sky-view.js');
   const { createRingsView } = await import('./rings-view.js');
   const { createChart, MEASURES } = await import('./chart-view.js');
@@ -772,29 +778,32 @@ async function start() {
   const softness = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   // Peta besar: didekode di worker dan dikirim ke GPU sedikit demi sedikit (big-view.js). null = dibatalkan atau gagal.
   const offThread = typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function';
-  async function loadMap(file, channels, alive = () => true) {
-    if (offThread) try { return await big.load(file, channels, alive); } catch (e) { console.warn(e.message); }
-    try { const img = await loadImage(file); return alive() ? wrap(img, channels) : null; } catch (e) { console.warn(e.message); return null; }
+  const missing = new Set();           // berkas yang gagal dimuat, dilaporkan sekali per berkas
+  async function loadMap(file, channels, alive = () => true, how) {
+    if (offThread) try { return await big.load(file, channels, alive, how); } catch { /* dicoba lagi lewat <img> */ }
+    try { const img = await loadImage(file); return alive() ? wrap(img, channels, file) : null; }
+    catch { if (!missing.has(file)) console.warn(`Peta ${file} tidak bisa dimuat; dipakai peta cadangan.`); missing.add(file); return null; }
   }
   const rocks = createRocks({ THREE, load: loadMap });
   const impactView = createImpactView({ THREE, toScene, calm, rocks });
   const fireballView = createFireballView({ THREE, toScene, calm });
   const detailView = createDetail({ THREE });
   const climateView = createClimateView({ THREE, detail: detailView });
-  // Anggaran memori GPU 750 MB (big-view.js). extra = target gambar bloom dan lensa lubang hitam.
+  // Anggaran memori GPU 2 GB (big-view.js). extra = target gambar bloom dan lensa lubang hitam.
   const big = createBig({ THREE, renderer, anisotropy: softness, extra: px => (bloom ? px * 4.5 : 0) + (lens ? px * 40 + 67 * 2 ** 20 : 0) });
-  // Peta 8K hanya bila GPU sanggup; ponsel dan tablet tetap 4K supaya tab tidak dihentikan sistemnya.
+  // Langit panorama 8K hanya bila GPU sanggup, supaya tab di ponsel dan tablet tidak dihentikan sistemnya.
   const HUGE = renderer.capabilities.maxTextureSize >= 8192 && !matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory ?? 8) >= 4;
 
   // ---------- Tekstur ----------
-  const TEX = Math.min(4096, renderer.capabilities.maxTextureSize);   // lebar texture permukaan; semua peta dekat memakai batas ini
-  function canvasTexture(w, h, draw) {
+  // Standar semua benda 2K. 4K hanya untuk benda yang difokus atau paling dekat, selama anggaran cukup.
+  const TEX = Math.min(2048, renderer.capabilities.maxTextureSize), FINE = Math.min(4096, renderer.capabilities.maxTextureSize);
+  function canvasTexture(w, h, draw, name = 'cahaya lembut') {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     draw(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    return big.hold(t, w, h);
+    return big.hold(t, w, h, name);
   }
 
   // Noise 3D halus di permukaan bola, jadi tekstur tidak punya sambungan.
@@ -883,7 +892,7 @@ async function start() {
       hue.wrapS = map.wrapS = THREE.RepeatWrapping;
       galaxy.wear(map, hue);
       if (lens) { lens.dispose(); lens = null; }         // langit untuk lensa difoto ulang
-    } catch (e) { console.warn(e.message); }
+    } catch { console.warn('Panorama langit tidak bisa dimuat; dipakai bintang latar saja.'); }
   }
 
   // ---------- Jejak orbit: THREE.Line dengan buffer tetap ----------
@@ -974,22 +983,22 @@ async function start() {
     return blend(stops[i], stops[i + 1], x - i);
   };
   // Permukaan dari dekat dimuat saat dibutuhkan (lihat "Permukaan rinci").
-  //   file   peta gambar di maps/, kecil saat jauh (-low) dan 4K saat dekat (-y terang, -c warna)
-  //          (near: hanya peta besar; relief: berkas -height.jpg satu kanal)
+  //   file   peta gambar: 2K di maps/2k/, 4K di maps/ (-y terang, -c warna), dan -low sebagai cadangan
+  //          (near: sama, tanpa cincin; relief: berkas -height.jpg satu kanal)
   //   paint  permukaan rekaan yang dilukis surfaces.js saat dibutuhkan, dengan lebar gambarnya
   //   air    [warna, kekuatan, tebal] atmosfer; bump = kekuatan relief
   const PLANET = {
-    mercury: { grain: 'rock', big: true, trail: 0xb9b2a8, file: true, bump: 1.6, self: true },
+    mercury: { grain: 'rock', trail: 0xb9b2a8, file: true, bump: 1.6, self: true },
     venus: { dim: 0.8, grain: 'gas', trail: 0xf0cf8a, near: true, tint: 0xe6cb94, air: [0xffe9bf, 1, 1.035] },
-    earth: { grain: 'earth', big: true, aurora: [.10, .95, .42], blood: [.10, .022, .008], trail: 0x7cc4ff, file: true, bump: 5, air: [0x7ab4ff, 1.25, 1.035] },
-    moon: { grain: 'rock', big: true, trail: 0xb8b8b8, file: true, bump: 2, self: true },
-    mars: { grain: 'rock', big: true, trail: 0xff7d4d, file: true, bump: 1.4, self: true, air: [0xf0b590, .5, 1.022] },
+    earth: { grain: 'earth', aurora: [.10, .95, .42], blood: [.10, .022, .008], trail: 0x7cc4ff, file: true, bump: 5, air: [0x7ab4ff, 1.25, 1.035] },
+    moon: { grain: 'rock', trail: 0xb8b8b8, file: true, bump: 2, self: true },
+    mars: { grain: 'rock', trail: 0xff7d4d, file: true, bump: 1.4, self: true, air: [0xf0b590, .5, 1.022] },
     ceres: { grain: 'rock', trail: 0x8f8a84, near: true, relief: true, tint: 0x5c5a58, bump: 3 },
     jupiter: { dim: 0.88, grain: 'gas', aurora: [.34, .30, 1.0], trail: 0xe3b48a, file: true, air: [0xf0d9b8, .45, 1.015] },
     saturn: { dim: 0.7, grain: 'gas', aurora: [.75, .22, .62], trail: 0xd8c59a, file: true, ring: true, air: [0xf2e2b8, .45, 1.015] },
     uranus: { grain: 'gas', trail: 0x9fc4c9, file: true, air: [0xc4f0f2, .7, 1.02] },
     neptune: { grain: 'gas', trail: 0x7f9ccc, file: true, air: [0x9cc4ff, .8, 1.02] },
-    pluto: { grain: 'ice', trail: 0xb09a84, near: true, relief: true, tint: 0xa88e76, bump: 3, air: [0x9db8dc, .35, 1.03] },
+    pluto: { grain: 'ice', trail: 0xb09a84, near: true, relief: true, dim: .84, tint: 0xa88e76, bump: 3, air: [0x9db8dc, .35, 1.03] },
     phobos: { grain: 'rock', near: true, relief: true, tint: 0x6a5e54, bump: 5, form: [1.17, 1, .82] },
     deimos: { grain: 'rock', near: true, relief: true, tint: 0x8f806e, bump: 3, form: [1.2, 1, .84] },
     io: { grain: 'ice', near: true, relief: true, tint: 0xd8c27a, bump: 1.5 },
@@ -1047,7 +1056,7 @@ async function start() {
     const ring = new THREE.Mesh(new THREE.RingGeometry(IN * size, OUT * size, 360, 1).rotateX(-Math.PI / 2), mat);
     const put = t => { mat.map = mat.uniforms.map.value = t; ring.visible = true; };       // disimpan di mat supaya disposeObject ikut melepasnya
     ring.userData.edge = [IN, OUT];
-    if (real) { ring.visible = false; loadImage('saturn-ring.png').then(img => { if (!mat.userData.gone) put(wrap(img, 4)); }, () => put(paint())); mat.addEventListener('dispose', () => { mat.userData.gone = true; }); }
+    if (real) { ring.visible = false; loadImage('saturn-ring.png').then(img => { if (!mat.userData.gone) put(wrap(img, 4, 'saturn-ring.png')); }, () => put(paint())); mat.addEventListener('dispose', () => { mat.userData.gone = true; }); }
     else put(paint());
     return ring;
   }
@@ -1093,7 +1102,7 @@ async function start() {
   const spawned = new Set();     // id benda buatan pengguna
   const looks = new Map();       // id -> { kind, color } untuk benda di luar PLANET
   // Dunia dari planetary.js: permukaannya dilukis surfaces.js menurut jenis dan benihnya.
-  const worldLook = ({ kind, seed, tint, trail, ring, air, moon }) => ({ world: { kind, seed }, tint, trail, ring: ring || undefined, air, paint: TEX, bump: { ice: 2.5, ocean: 3, lava: 3, desert: 3, barren: 3 }[kind] });
+  const worldLook = ({ kind, seed, tint, trail, ring, air, moon }) => ({ world: { kind, seed }, tint, trail, ring: ring || undefined, air, paint: true, bump: { ice: 2.5, ocean: 3, lava: 3, desert: 3, barren: 3 }[kind] });
   function makeCustom(group, size, { kind, color, of, world }) {
     const c = new THREE.Color(color);
     if (kind === 'star') return { ...makeSun(group, size, color), trail: new Trail(color) };
@@ -1103,7 +1112,7 @@ async function start() {
     if (kind === 'planet') {
       const shift = Math.random() * 50, A = c.clone().convertLinearToSRGB(), rgb = [A.r * 255, A.g * 255, A.b * 255];
       const dark = rgb.map(x => x * .45), light = rgb.map(x => x + (255 - x) * .5);
-      return makePlanet(group, size, { trail: color, paint: TEX, world: { kind: 'toned', seed: shift, shift, stops: [dark, rgb, light], lattice }, map: () => planetTexture(256, 128, (x, y, z) =>
+      return makePlanet(group, size, { trail: color, paint: true, world: { kind: 'toned', seed: shift, shift, stops: [dark, rgb, light], lattice }, map: () => planetTexture(256, 128, (x, y, z) =>
         tones([dark, rgb, light], fbm(x * 2.5 + shift, y * 5, z * 2.5) * 2 - .5)) });
     }
     const geo = rockGeometry(size, c.getHex());
@@ -1229,14 +1238,12 @@ async function start() {
   }
 
   // ---------- Permukaan rinci ----------
-  // Saat jauh planet memakai peta kecil. Saat didekati, peta besar, relief, dan awan
-  // dimuat untuk planet itu dan satelitnya. Benda yang dipilih lalu naik ke 8K (enlarge) bila
-  // petanya ada. Sistem terakhir disimpan di GPU; bila anggaran 750 MB tidak cukup, yang paling
-  // lama dilepas dan kembali ke peta kecil.
-  const SHARP_MAX = 6, sharp = [];     // sistem terakhir yang disimpan, selama anggaran memori cukup
+  // Semua planet dan satelit memakai set 2K yang sama lengkapnya, dimuat sejak halaman dibuka dan
+  // dipakai bersama oleh salinannya. Benda yang difokus atau paling besar di layar naik ke 4K, lalu
+  // kembali ke 2K. Peta kecil (-low) hanya tampil sebelum set 2K tiba, atau bila berkasnya gagal dimuat.
   const painter = { jobs: new Map(), queue: [], hands: [], turn: 0 };
-  // Permukaan rekaan dilukis per jalur oleh beberapa Web Worker: versi 1K dulu supaya cepat
-  // terlihat, lalu 4K. Hasilnya tidak disimpan di sini: setelah diunggah ke GPU, salinannya
+  // Permukaan rekaan dilukis per jalur oleh beberapa Web Worker: versi kecil dulu supaya cepat
+  // terlihat, lalu 2K, dan 4K saat difokus. Hasilnya tidak disimpan di sini: setelah diunggah ke GPU, salinannya
   // di memori dilepas. alive() = false membatalkan jalur yang belum dikerjakan.
   function paintSurface(w, world, alive) {
     const id = `${world.kind} ${world.seed} ${w} ${++painter.turn}`, h = w / 2, strips = w > 2048 ? 32 : 8;
@@ -1256,7 +1263,7 @@ async function start() {
       ok([{ data: map.y, w, h }, { data: map.c, w: w / 2, h: h / 2 }, { data: map.height, w, h }]);
     } }));
     const work = Array.from({ length: strips }, (_, i) => ({ id, w, h, from: h * i / strips, to: h * (i + 1) / strips, world }));
-    if (w > 2048) painter.queue.push(...work); else painter.queue.unshift(...work);        // pratinjau didahulukan
+    if (w < TEX) painter.queue.unshift(...work); else painter.queue.push(...work);        // pratinjau didahulukan
     feed();
     return done;
   }
@@ -1271,7 +1278,7 @@ async function start() {
   }
   // Gambar atau piksel menjadi texture bola. channels: 4 = warna sRGB biasa (peta kecil),
   // 1 = terang, relief, atau awan (R8), 2 = Cb/Cr atau relief + kekasaran Bumi (RG8).
-  function wrap(source, channels) {
+  function wrap(source, channels, name) {
     const t = source.data ? new THREE.DataTexture(source.data, source.w, source.h) : new THREE.Texture(source);
     if (channels < 4) t.format = channels === 1 ? THREE.RedFormat : THREE.RGFormat;
     t.colorSpace = channels === 4 ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -1281,124 +1288,157 @@ async function start() {
     t.wrapS = THREE.RepeatWrapping;
     t.needsUpdate = true;
     if (source.data) t.onUpdate = () => { t.image.data = null; t.onUpdate = null; };
-    return big.hold(t);
+    return big.hold(t, t.image.width, t.image.height, name);
   }
   const alive = (id, v) => views.get(id) === v;
   const skinOf = id => looks.get(id)?.of ?? id;      // benda salinan memakai peta benda aslinya
-  function dress(id, v) {              // peta kecil untuk tampilan jauh
-    if (!v.look?.file) return;
-    loadImage(skinOf(id) + '-low.jpg').then(img => {
-      if (!alive(id, v)) return;
-      v.low = wrap(img, 4);
-      if (!v.fine) wear(v, { map: v.low });
-    }).catch(e => console.warn(e.message));
-  }
-  function wear(v, { map = null, bumpMap = null, roughnessMap = null, chromaMap = null }) {
-    const m = v.ball.material, paint = m.userData.paint;
-    paint.planar.value = +!!chromaMap; paint.chromaMap.value = m.chromaMap = chromaMap;     // disimpan di material supaya disposeObject ikut melepasnya
-    Object.assign(m, { map, bumpMap, roughnessMap, bumpScale: v.look.bump ?? 1, roughness: roughnessMap ? 1 : .95 });
-    if (map) m.color.setScalar(v.look.dim ?? 1); else m.color.set(v.look.tint ?? v.look.trail);
-    m.needsUpdate = true;
-  }
-  // Sediakan tempat: lepas sistem yang paling lama tidak dilihat. false = tetap tidak cukup.
-  function makeRoom(bytes) {
-    while (!big.room(bytes) && sharp.length > 1) familyOf(sharp.shift()).forEach(coarsen);
-    return big.room(bytes);
-  }
-  const M4 = 4096 * 2048 * 4 / 3;      // satu kanal 4K beserta mipmap-nya
-  const MEAL = look => (look.file || look.near || look.paint ? 1.5 + +!!(look.relief || look.paint && look.bump) : 0) * M4;
-  const BIG = { earth: [['map', 'earth-y8.jpg', 1], ['chromaMap', 'earth-c8.jpg', 2], ['clouds', 'earth-clouds8.jpg', 1], ['bumpMap', 'earth-detail8.jpg', 2], ['nightMap', 'earth-night8.jpg', 1]] };
-  async function enlarge(id) {
-    const v = views.get(id), skin = skinOf(id);
-    if (!HUGE || !v?.look?.big || v.fine !== 'done' || v.big || !v.ball.material.chromaMap) return;
-    const mine = v.big = { }, m = v.ball.material, ok = () => alive(id, v) && v.big === mine && v.fine === 'done' && !m.userData.plain;
-    for (const [slot, file, channels] of BIG[skin] ?? [['map', skin + '-y8.jpg', 1]]) {
-      const bytes = (slot === 'chromaMap' ? 2 : 4 * channels) * M4;
-      if (!makeRoom(bytes)) return console.info(`Anggaran memori GPU penuh: ${file} dilewati`);
-      const free = big.book(bytes);    // dipesan sampai texture-nya terdaftar
-      let t = null;
-      try { t = await big.load(file, channels, ok, { born: free, late: true }); } catch (e) { console.warn(e.message); }
-      free();
-      if (!t) { if (ok()) continue; return; }
-      if (!ok()) return t.dispose();
-      if (slot === 'clouds') { const c = v.clouds?.material; if (!c) { t.dispose(); continue; } c.alphaMap.dispose(); c.alphaMap = c.bumpMap = m.userData.detail.cloudMap.value = t; continue; }
-      const old = m[slot];
-      m[slot] = t;
-      if (slot === 'map' && v.look.self) m.bumpMap = t;
-      if (slot === 'bumpMap') m.roughnessMap = t;
-      if (slot === 'chromaMap') m.userData.paint.chromaMap.value = t;
-      if (slot === 'nightMap') m.userData.detail.nightMap.value = t;
-      old?.dispose();
+  const DPR = () => renderer.getPixelRatio();
+  const plainOf = v => !!v.ball.material.userData.plain;         // material cadangan hanya mengenal peta kecil
+  // Berkas satu benda: [tempatnya di material, nama, kanal].
+  const filesOf = (skin, look) => [['map', skin + '-y.jpg', 1], ['chromaMap', skin + '-c.jpg', 2],
+    ...skin === 'earth' ? [['bumpMap', 'earth-detail.jpg', 2], ['cloudMap', 'earth-clouds.jpg', 1], ['nightMap', 'earth-night.jpg', 1]] : look.relief ? [['bumpMap', skin + '-height.jpg', 1]] : []];
+  const sets = new Map();              // nama peta -> { maps, users }: set 2K bersama
+  const pooled = t => { if (t) t.userData.shared = true; return t; };     // dilepas oleh leaveSet, bukan disposeObject
+  const drop = maps => { for (const t of Object.values(maps ?? {})) t?.dispose(); };
+  function joinSet(skin, look, v) {
+    let set = sets.get(skin);
+    if (!set) {
+      set = { users: new Set(), maps: null };
+      sets.set(skin, set);
+      const mine = () => sets.get(skin) === set;
+      const everyone = () => { for (const u of set.users) show(u); };
+      loadImage(skin + '-low.jpg').then(img => { if (mine()) { set.low = pooled(wrap(img, 4, skin + '-low.jpg')); everyone(); } }, () => {});
+      set.ready = Promise.all(filesOf(skin, look).map(([slot, file, n]) => loadMap('2k/' + file, n, mine).then(t => [slot, pooled(t)]))).then(got => {
+        const maps = Object.fromEntries(got);
+        if (!mine()) return drop(maps);
+        if (!maps.map || !maps.chromaMap) { drop(maps); set.failed = true; return; }        // tanpa warna: tetap di peta cadangan
+        set.maps = maps;
+        everyone();
+      });
     }
+    set.users.add(v);
+    v.set = set;
+    return set;
+  }
+  // Ditunda ke akhir tugas: reset melepas benda lama lalu langsung membuat yang baru.
+  function leaveSet(v) {
+    const { set } = v;
+    if (!set) return;
+    set.users.delete(v); v.set = null;
+    queueMicrotask(() => {
+      if (set.users.size) return;
+      for (const [k, s] of sets) if (s === set) sets.delete(k);
+      drop(set.maps); set.low?.dispose(); set.maps = set.low = null;
+    });
+  }
+  // Pasang peta terbaik yang sudah ada: 4K, lalu 2K, lalu peta kecil.
+  function show(v) {
+    if (!v.look || !v.ball) return;
+    const base = v.set ? v.set.maps : v.own, m = v.ball.material, d = m.userData.detail, low = v.set?.low ?? v.low ?? null;
+    const t = !base || plainOf(v) ? { map: low } : { ...base, ...v.hd }, earth = !!t.cloudMap || !!t.nightMap, relief = t.bumpMap ?? (v.look.self && t.chromaMap ? t.map : null);
+    const paint = m.userData.paint;
+    paint.planar.value = +!!t.chromaMap; paint.chromaMap.value = m.chromaMap = t.chromaMap ?? null;
+    Object.assign(m, { map: t.map, bumpMap: relief, roughnessMap: earth ? relief : null, bumpScale: v.look.bump ?? 1, roughness: earth && relief ? 1 : .95 });
+    if (t.map) m.color.setScalar(v.look.dim ?? 1); else m.color.set(v.look.tint ?? v.look.trail);
+    d.nightMap.value = m.nightMap = t.nightMap ?? null; d.dNight.value = +!!t.nightMap; d.cloudMap.value = t.cloudMap ?? null;
+    if (!t.cloudMap) d.dClouds.value = 0;
+    if (t.cloudMap && !v.clouds) {
+      v.clouds = twoGlobes(new THREE.Mesh(undefined, cloudSkin(t.cloudMap)), v.base * 1.006, 160, 100);
+      v.clouds.userData.near(!!v.near);
+      v.ball.add(v.clouds);
+    } else if (v.clouds && t.cloudMap) v.clouds.material.alphaMap = v.clouds.material.bumpMap = t.cloudMap;
+    else if (v.clouds) { const c = v.clouds; v.clouds = null; c.material.alphaMap = c.material.bumpMap = null; disposeObject(c); }
+    m.needsUpdate = true;
   }
   function cloudSkin(sheet) {
     const mat = new THREE.MeshStandardMaterial({ alphaMap: sheet, bumpMap: sheet, bumpScale: 2.5, transparent: true, depthWrite: false, roughness: 1 });
     mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= smoothstep(0., .92, texture2D(alphaMap, vAlphaMapUv).r);'); };
     return mat;
   }
-  async function refine(id) {
-    const v = views.get(id), look = v?.look, skin = skinOf(id);
-    if (!look || v.fine || !(look.file || look.near || look.paint)) return;
-    if (!makeRoom(MEAL(look)) && sharp.at(-1) !== systemOf(id)) return;
-    const mine = v.fine = { };         // tanda pemuatan ini; yang lebih baru membatalkannya
-    try {
-      const mineStill = () => alive(id, v) && v.fine === mine && !v.ball.material.userData.plain;
-      if (look.paint) {                // dunia rekaan
-        for (const w of [1024, look.paint]) {
-          const list = await paintSurface(w, look.world, mineStill);
-          if (!list || !mineStill()) return;
-          const got = await Promise.all([[0, 1], [1, 2], ...look.bump ? [[2, 1]] : []].map(([i, n]) => big.stream(list[i], n, mineStill)));
-          if (!mineStill() || got.includes(null)) { for (const t of got) t?.dispose(); return; }
-          shed(v);
-          wear(v, { map: got[0], chromaMap: got[1], bumpMap: got[2] ?? null });
-        }
-        v.fine = 'done';
-        return;
-      }
-      const earth = skin === 'earth', files = [[skin + '-y.jpg', 1], [skin + '-c.jpg', 2], ...earth ? [['earth-detail.jpg', 2], ['earth-clouds.jpg', 1], ['earth-night.jpg', 1]] : look.relief ? [[skin + '-height.jpg', 1]] : []];
-      const got = await Promise.all(files.map(([file, n]) => loadMap(file, n, mineStill))), [map, hue, data, clouds, night] = got;
-      if (!mineStill() || got.includes(null)) { for (const t of got) t?.dispose(); if (alive(id, v) && v.fine === mine) v.fine = null; return; }
-      const extra = data ?? (look.self ? map : null);        // Bumi: R relief, G kekasaran
-      wear(v, { map, chromaMap: hue, bumpMap: extra, roughnessMap: earth ? extra : null });
-      if (earth) {
-        const m = v.ball.material, d = m.userData.detail;
-        m.nightMap = d.nightMap.value = night; d.dNight.value = 1; d.cloudMap.value = clouds;
-        v.clouds = twoGlobes(new THREE.Mesh(undefined, cloudSkin(clouds)), v.base * 1.006, 160, 100);
-        v.clouds.userData.near(!!v.near);
-        v.ball.add(v.clouds);
-      }
-      v.fine = 'done';
-      if (wanted === id) enlarge(id);
-    } catch (e) { console.warn(e.message); if (alive(id, v) && v.fine === mine) v.fine = null; }
+  // Dunia rekaan dilukis surfaces.js: pratinjau, lalu 2K. wide = 4K untuk benda yang difokus.
+  async function paintMaps(v, w, still) {
+    const list = await paintSurface(w, v.look.world, still);
+    if (!list || !still()) return null;
+    const label = `rekaan ${v.look.world.kind}`, got = await Promise.all([[0, 1], [1, 2], ...v.look.bump ? [[2, 1]] : []].map(([i, n]) => big.stream(list[i], n, still, label))), maps = { map: pooled(got[0]), chromaMap: pooled(got[1]), ...got[2] ? { bumpMap: pooled(got[2]) } : {} };
+    if (still() && !got.includes(null)) return maps;
+    drop(maps);
+    return null;
   }
-  function shed(v) {                   // lepas peta rinci yang sedang dipakai
-    const m = v.ball.material;
-    if (m.chromaMap) for (const k of ['map', 'bumpMap', 'roughnessMap', 'chromaMap', 'nightMap']) m[k]?.dispose();
-    m.nightMap = null;
-    Object.assign(m.userData.detail.nightMap, { value: null }); m.userData.detail.cloudMap.value = null; m.userData.detail.dNight.value = m.userData.detail.dClouds.value = 0;
-    v.big = null;
-  }
-  function coarsen(id) {
-    const v = views.get(id);
-    if (!v?.fine) return;
-    if (v.ball.material.chromaMap) {
-      shed(v);
-      if (v.clouds) disposeObject(v.clouds);
-      v.clouds = null;
-      wear(v, { map: v.low });
+  async function dress(id, v) {
+    const { look } = v;
+    if (!look) return;
+    if (look.file || look.near) { joinSet(skinOf(id), look, v); show(v); return; }
+    if (!look.paint) return;
+    for (const w of [512, TEX]) {
+      const maps = await paintMaps(v, w, () => alive(id, v)).catch(() => null);
+      if (!maps) return;
+      const old = v.own;
+      v.own = maps;
+      show(v);
+      drop(old);
     }
-    v.fine = null;
+    v.painted = true;
   }
-  const familyOf = root => [root, ...sim.bodies.filter(b => b.host === root).map(b => b.id)];
-  let wanted = null;                   // benda terakhir yang dipilih; hanya ini yang naik ke 8K
-  function sharpen(id) {
-    const root = systemOf(id), old = sharp.indexOf(root);
-    if (old >= 0) sharp.splice(old, 1);
-    sharp.push(root);
-    wanted = id;
-    for (const x of new Set([id, ...familyOf(root)])) refine(x);     // yang dipilih lebih dulu
-    enlarge(id);                       // bila peta 4K-nya sudah ada
-    while (sharp.length > SHARP_MAX) familyOf(sharp.shift()).forEach(coarsen);
+  // ---- 4K selektif ----
+  const M4 = FINE * FINE / 2 * 4 / 3;  // satu kanal 4K beserta mipmap-nya
+  const TWO_K = new Set(['uranus', 'neptune']);        // sumbernya memang hanya 2K
+  const sharp = new Set();             // id benda yang memakai atau sedang memuat 4K
+  async function enlarge(id) {
+    const v = views.get(id), look = v?.look, skin = skinOf(id);
+    if (!look || v.job || plainOf(v) || FINE <= TEX || !(v.set ? v.set.maps && !TWO_K.has(skin) : v.painted)) return;
+    const files = v.set ? filesOf(skin, look) : [], bytes = M4 * (v.set ? files.reduce((s, [slot, , n]) => s + (slot === 'chromaMap' ? .5 : n), 0) : look.bump ? 2.5 : 1.5);
+    if (!big.room(bytes)) { if (!v.full) console.info(`Sisa anggaran GPU tidak cukup untuk 4K ${skin}; tetap 2K.`); v.full = true; return; }
+    const job = v.job = { free: big.book(bytes) }, still = () => alive(id, v) && v.job === job && !plainOf(v);
+    sharp.add(id);
+    let maps = null;
+    if (v.set) {
+      const got = await Promise.all(files.map(([slot, file, n]) => loadMap(file, n, still, { first: true }).then(t => [slot, pooled(t)])));
+      maps = Object.fromEntries(got.filter(([, t]) => t));
+    } else maps = await paintMaps(v, FINE, still).catch(() => null);
+    job.free();
+    if (!still() || !maps || v.set && !(maps.map && maps.chromaMap)) { drop(maps); return; }
+    v.hd = maps;
+    show(v);
+  }
+  function coarsen(id, v = views.get(id)) {
+    sharp.delete(id);
+    if (!v) return;
+    v.job?.free();
+    const old = v.hd;
+    v.job = v.hd = null; v.full = false;
+    if (old) { if (alive(id, v)) show(v); drop(old); }
+  }
+  // Yang berhak 4K: benda yang difokus, dan benda lain yang paling besar di layar. Yang sudah
+  // tidak dilihat beberapa detik kembali ke 2K.
+  let sharpAt = 0;
+  function pickSharp(ms) {
+    if (ms - sharpAt < 250) return;
+    sharpAt = ms;
+    let best = null, most = 150 / DPR();
+    for (const [id, v] of views) if (id !== focus && v.look && v.screen?.depth > 0 && v.shown > .5 && v.screen.r > most && Math.abs(v.screen.x - screen2.w / 2) < screen2.w / 2 + v.screen.r && Math.abs(v.screen.y - screen2.h / 2) < screen2.h / 2 + v.screen.r) { best = id; most = v.screen.r; }
+    for (const id of [focus, best]) if (id && views.has(id)) { views.get(id).wantedAt = ms; enlarge(id); }
+    for (const id of [...sharp]) if (!views.has(id) || ms - (views.get(id).wantedAt ?? -1e9) > 4000) coarsen(id);
+  }
+  // ---- Audit memori GPU ----
+  const MiB = 2 ** 20, mb = b => +(b / MiB).toFixed(1);
+  function audit() {
+    const used = big.measure(scene), files = new Map();
+    for (const x of big.list()) { const key = `${x.name} ${x.w}x${x.h}`, f = files.get(key) ?? { texture: x.name, ukuran: `${x.w}x${x.h}`, jumlah: 0, MB: 0 }; f.jumlah++; f.MB += x.bytes / MiB; files.set(key, f); }
+    const rows = [...files.values()].sort((a, b) => b.MB - a.MB).map(f => ({ ...f, MB: +f.MB.toFixed(1) }));
+    const bodies = sim.bodies.filter(b => views.get(b.id)?.look).map(b => { const v = views.get(b.id), base = v.set ? v.set.maps : v.own; return { benda: b.name, lebar: (v.hd ?? base ?? {}).map?.image.width ?? 0, cadangan: !base }; }), blurry = bodies.filter(b => b.cadangan).map(b => b.benda);
+    const out = { textures: mb(big.textures()), targets: mb(big.targets()), geometry: mb(big.solid), total: mb(used), limit: mb(LIMIT), rows, bodies, blurry };
+    console.groupCollapsed(`Audit VRAM: ${out.total} dari ${out.limit} MB (texture ${out.textures}, target gambar ${out.targets}, geometri ${out.geometry}). ${blurry.length ? 'Masih memakai peta cadangan: ' + blurry.join(', ') : `${bodies.length} benda memakai peta 2K atau 4K`}.`);
+    console.table(rows); console.table(bodies);
+    console.groupEnd();
+    if (used > LIMIT) console.warn('Pemakaian VRAM melewati batas 2 GB.');
+    return out;
+  }
+  let audited = false;
+  async function auditOnce() {         // sekali, setelah semua set 2K pertama tiba
+    if (audited) return;
+    audited = true;
+    await Promise.all([...sets.values()].map(s => s.ready));
+    audit();
   }
 
   // Samakan tampilan dengan daftar benda di physics engine.
@@ -1407,10 +1447,10 @@ async function start() {
       disposeObject(v.group);
       if (v.trail) disposeObject(v.trail.line);
       if (v.light) disposeObject(v.light);
-      v.low?.dispose();
-      v.fine = null;                   // batalkan peta yang masih dimuat atau dilukis
+      coarsen(id, v);                  // termasuk membatalkan peta yang masih dimuat
       v.tag?.remove();
       views.delete(id);
+      leaveSet(v); drop(v.own); v.low?.dispose();        // lukisan yang masih dikerjakan berhenti lewat alive()
     }
     for (const b of sim.bodies) if (!views.has(b.id)) {
       const group = new THREE.Group(), v = { group, dropDisk: disposeObject, compact: b.compact?.type, ...makeLook(b, group) };
@@ -1427,7 +1467,7 @@ async function start() {
       if (b.host && v.look) v.minPx = 1.5;
       if (v.trail) scene.add(v.trail.line);
       views.set(b.id, v);
-      if (v.look?.map) v.low = v.ball.material.map;
+      if (v.look?.map) v.low = pooled(v.ball.material.map);
       dress(b.id, v);
     }
     for (const b of sim.bodies) {
@@ -1448,13 +1488,14 @@ async function start() {
       tag: makeBoom(text), t0: performance.now(), at: views.get(id).group.position.clone() });
     const slot = idle.pop() ?? makeSlot(), { group, flash, shards } = slot;
     flash.position.set(0, 0, 0);
-    shards.material.size = 3 * renderer.getPixelRatio();
+    shards.material.uniforms.size.value = 9 * renderer.getPixelRatio();
     shards.visible = !calm && !impact && !dim;
     if (impact && !quiet) { slot.view5 ??= impactView.burst(group); slot.view5.aim(impact); impactView.wave(views.get(id), impact, performance.now()); } else slot.view5?.hide();
     group.traverse(o => { o.renderOrder = 10; o.frustumCulled = false; o.userData.mark = true; });
     scene.add(group);
     const tag = makeBoom(text);
     tag.hidden = !!quiet;
+    if (!quiet) for (const b of bursts) if (b.id === id) b.tag.hidden = true;        // label lama di benda yang sama tidak menumpuk
     bursts.push({ id, slot, group, flash, shards, tag, impact, view5: impact && !quiet ? slot.view5 : null, quiet, dim, t0: performance.now(), at: views.get(id).group.position.clone() });
   }
   // Object pool: paling banyak 6 kilatan, jadi geometry, material, dan shader-nya dipakai ulang
@@ -1463,10 +1504,13 @@ async function start() {
   function makeSlot() {
     const group = new THREE.Group(), p = new Float32Array(SHARDS * 3), v = new THREE.Vector3();
     for (let i = 0; i < SHARDS; i++) v.randomDirection().multiplyScalar(.35 + .65 * Math.random()).toArray(p, 3 * i);
-    const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthTest: false, transparent: true }));
+    const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true }));
     const shards = new THREE.Points(
       new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)),
-      new THREE.PointsMaterial({ color: 0xffe2a0, size: 3 * renderer.getPixelRatio(), sizeAttenuation: false, transparent: true, depthTest: false }));
+      new THREE.ShaderMaterial({ uniforms: { size: { value: 9 }, fade: { value: 1 }, hdr }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'uniform float size; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = size * (.6 + .8 * fract(position.x * 91.7 + position.z * 37.1)); }',
+        fragmentShader: 'uniform float fade, hdr; void main(){ float r = length(gl_PointCoord - .5) * 2.; vec3 c = vec3(1., .86, .6) * exp(-4. * r * r) * smoothstep(1., .6, r) * fade; gl_FragColor = vec4(hdr > .5 ? max(c - .55, 0.) : c, 1.); }' }));
+    flash.layers.enable(2); shards.layers.enable(2);       // sumber bloom
     group.add(flash, shards);
     return { group, flash, shards, view5: null };
   }
@@ -1505,7 +1549,7 @@ async function start() {
         b.flash.scale.setScalar(unit * px * (calm ? 5 : 3 + 6 * grow) * (b.dim ? .5 : 1));
         b.flash.material.opacity = (1 - k) ** 1.5 * (b.dim ? .45 : 1);
         b.shards.scale.setScalar(unit * px * (.4 + 3 * grow));
-        b.shards.material.opacity = 1 - k;
+        b.shards.material.uniforms.fade.value = 1 - k;
         if (b.impact) {                // kilatan kecil di titik tabrakan, sisanya gelombang dan semburan
           const r = (v?.screen?.r ?? 0) * unit;
           if (b.view5) { b.view5.draw(k, r, unit * 60, renderer.getPixelRatio()); b.flash.position.copy(b.view5.dir).multiplyScalar(r); }
@@ -1726,9 +1770,11 @@ async function start() {
   // Lalu "Radius asli" mengikuti R1 + R2 fisika.
   function setContact(mode) {
     $('contact').value = mode;
-    sim.reach = mode === 'real' ? b => b.radius : b => Math.max(b.radius, drawnRadius(b) / AU * (mode === 'drawn' || isLit(b) || b.compact ? 1 : .25));
+    sim.reach = mode === 'real' ? b => b.radius : b => Math.max(b.radius, drawnRadius(b) / AU * (mode === 'drawn' || isLit(b) || b.compact || sim.loose(b) ? 1 : .25));       // puing: seukuran gambarnya
     // Puing selalu menabrak bola yang terlihat, supaya tidak melintas menembus gambarnya.
     sim.skin = mode === 'real' ? b => b.radius : b => Math.max(b.radius, drawnRadius(b) / AU);
+    // Di dekat satelit ukuran gambarnya dikembalikan ke skala jarak satelit itu, supaya puing tidak menyapu seluruh orbitnya.
+    sim.local = mode === 'real' ? b => b.radius : (b, moon) => Math.max(b.radius, drawnRadius(b) / (views.get(moon.id)?.stretch ?? 1e9));
     if (aim) aim.dirty = true;
     forecastAgain();
     try { sessionStorage.setItem('batas', mode); } catch {}
@@ -1789,7 +1835,9 @@ async function start() {
     merged = true;                     // tampilan benda yang hilang dilepas setelah langkah selesai
     mixMatter(kept, lost, impact?.pieces);
     if (!swallowed) starMerged(kept, lost);
-    if (entry) {
+    const color = views.get(kept.id)?.trail?.color ?? new THREE.Color(0xffa64d);
+    for (const id of impact?.pieces ?? []) looks.set(id, { kind: 'belt', color: color.clone().lerp(new THREE.Color(0xff7a3a), .5) });
+    if (entry && !(entry.big && impact)) {       // di atas 50 km atmosfer hampir tidak menahannya: langsung tabrakan penuh
       spawned.delete(lost.id);
       if (entry.fate === 'ground') $('hits').textContent = ++hits;
       return entered.push({ planet: kept, body: lost, entry, impact, time });
@@ -1802,11 +1850,10 @@ async function start() {
       return writeLog(`Tahun ${fmt(when(time), 3)}: ${text}`);
     }
     if (impact?.molten) kept.burns = null;        // seluruh permukaan meleleh, bekas laser hilang
-    const quiet = !!impact && lost.fragment && (lost.from === kept.id || kept.fragment || isLit(kept));   // jatuh lagi ke induknya: kilatan kecil saja
+    // Hanya remah yang tidak membekas cukup dengan kilatan kecil. Puing besar, kawah lebar, atau yang memanaskan planetnya tampil penuh.
+    const quiet = !!impact && lost.fragment && !(lost.radius * KM >= 50 || impact.crater > .05 * kept.radius || impact.rise >= 1);
     const eaten = isLit(kept) && !isLit(lost), met = eaten ? `${lost.name} ditelan ${kept.name}` : `${lost.name} menabrak ${kept.name}`;
     crashes.push({ id: kept.id, text: met, impact, quiet });
-    const color = views.get(kept.id)?.trail?.color ?? new THREE.Color(0xffa64d);
-    for (const id of impact?.pieces ?? []) looks.set(id, { kind: 'belt', color: color.clone().lerp(new THREE.Color(0xff7a3a), .5) });
     $('hits').textContent = ++hits;
     spawned.delete(lost.id);
     if (!quiet) writeLog(`Tahun ${fmt(when(time), 3)}: ${met}` + (impact ? `, ${outcome(impact)}` : ` pada ${Units.speed(speed, unit.length)} dan bergabung`));
@@ -2076,11 +2123,11 @@ async function start() {
     focus = id;
     $('back').hidden = false;
     approach(id);
-    sharpen(id);
     slowDown();
     if (laser.on) autoPower(id);
     listObjects();
   }
+  const familyOf = root => [root, ...sim.bodies.filter(b => b.host === root).map(b => b.id)];
   // Seberapa dekat: planet dengan satelit diberi ruang untuk orbitnya.
   function approach(id, close = false) {
     const v = views.get(id);
@@ -2189,7 +2236,6 @@ async function start() {
   // Label yang bertumpuk dengan label lain disembunyikan.
   function placeViews() {
     const w = screen2.w, h = screen2.h, boxes = [];
-    let wanted = null;
     const list = [...views.values()].sort((a, b) => !!a.host - !!b.host || !!a.trail - !!b.trail || b.group.position.length() - a.group.position.length());
     for (const v of list) {
       vec.copy(v.group.position).applyMatrix4(camera.matrixWorldInverse);
@@ -2205,7 +2251,6 @@ async function start() {
       comeNear(v, px > (v.near ? .8 : 1) * NEAR_PX);
       v.group.visible = shown > .004 && !(parent && Math.hypot(parent.x - x, parent.y - cy) < parent.r + px + 1 && parent.near < 14);
       if (!v.group.visible) { v.screen.depth = -1; if (v.tag) v.tag.style.visibility = 'hidden'; continue; }
-      if (px > (v.host ? 7 : 45) && v.look && !v.fine) wanted = v;    // didekati secara manual
       if (v.tag) v.tag.style.opacity = shown;
       if (!v.tag) continue;
       if (v.mute?.tag || !names) { v.tag.style.visibility = 'hidden'; continue; }
@@ -2216,7 +2261,6 @@ async function start() {
       boxes.push({ x, y, half });
       v.tag.style.transform = `translate(${x}px, ${y}px) translateX(-50%)`;
     }
-    if (wanted) for (const [id, v] of views) if (v === wanted) sharpen(id);
   }
 
   // ---------- Mode tambah benda ----------
@@ -4142,20 +4186,21 @@ async function start() {
   }
 
   // ---------- Gambar kecil di Inspector ----------
-  // Benda terpilih digambar sendirian dengan renderer yang sama, 10x per detik, di
-  // sudut kanvas utama lalu disalin. Frame utama langsung menimpanya, jadi tidak ada
-  // konteks WebGL, geometry, atau texture tambahan.
+  // Benda terpilih digambar sendirian dengan renderer yang sama, tiap frame, di sudut kanvas
+  // utama lalu disalin. Frame utama langsung menimpanya, jadi tidak ada konteks WebGL atau
+  // texture tambahan. Putarannya memakai jam gambar sendiri, jadi laju simulasi dan jeda
+  // tidak membuatnya tersendat. Dilewati bila panelnya tertutup atau di luar layar.
   const lens2 = new THREE.PerspectiveCamera(28, 2.5, .1, 100), shotFrom = new THREE.Vector3();
-  let shotAt = 0, shotOf = null;
-  const shotBox = { w: 0, h: 0 };
+  const shotBox = { w: 0, h: 0, seen: true }, hiddenNow = [], shotTurn = new THREE.Quaternion(), shotOld = new THREE.Quaternion(), shotAxis = new THREE.Vector3(), TURN_RATE = .45;     // rad per detik
+  let shotSpin = 0;
   new ResizeObserver(() => { shotBox.w = $('shot').offsetWidth; shotBox.h = $('shot').offsetHeight; }).observe($('shot'));
+  new IntersectionObserver(([e]) => { shotBox.seen = e.isIntersecting; }).observe($('shot'));
   // Gambarnya dibaca dari GPU tanpa menunggu: hanya petak w x h yang disalin ke buffer, lalu diambil
   // satu-dua frame kemudian. Menyalin lewat drawImage memaksa CPU menunggu seluruh layar selesai.
-  const copies = [];
+  const copies = [], spare = [];       // salinan yang ditunggu; buffer yang siap dipakai lagi
   let shotFb = null, shotRb = null, shotW = 0, shotH = 0;
   function copyShot(el, w, h) {
     const gl = renderer.getContext();
-    for (let i = copies.length; i--;) if (copies[i].el === el) dropCopy(copies.splice(i, 1)[0]);
     if (!shotFb || !gl.isFramebuffer(shotFb)) { shotFb = gl.createFramebuffer(); shotRb = gl.createRenderbuffer(); shotW = 0; }
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, shotFb);
     if (shotW < w || shotH < h) {
@@ -4166,14 +4211,16 @@ async function start() {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, shotFb);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4 * w * h, gl.STREAM_READ);
+    const c = spare.pop() ?? { buffer: gl.createBuffer(), w: 0, h: 0, image: null, raw: null };
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, c.buffer);
+    if (c.w !== w || c.h !== h) { c.w = w; c.h = h; c.image = new ImageData(w, h); c.raw = new Uint8Array(4 * w * h); c.px = new Uint8Array(c.image.data.buffer); }
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, 4 * w * h, gl.STREAM_READ);       // isi lama dilepas, jadi driver tidak menunggu
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    copies.push({ el, w, h, buffer, sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) });
+    c.el = el; c.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    copies.push(c);
     gl.flush();
   }
-  function dropCopy(c) { const gl = renderer.getContext(); gl.deleteSync(c.sync); gl.deleteBuffer(c.buffer); }
   function collectShots() {
     const gl = renderer.getContext();
     while (copies.length) {
@@ -4181,54 +4228,97 @@ async function start() {
       if (state === gl.TIMEOUT_EXPIRED) return;
       copies.shift();
       if (state !== gl.WAIT_FAILED && c.el.width === c.w && c.el.height === c.h) {
-        const image = new ImageData(c.w, c.h), row = 4 * c.w, px = new Uint8Array(image.data.buffer), raw = new Uint8Array(row * c.h);
+        const { px, raw } = c, row = 4 * c.w;
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, c.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, raw); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
         for (let y = 0; y < c.h; y++) px.set(raw.subarray((c.h - 1 - y) * row, (c.h - y) * row), y * row);
         for (let i = 3; i < px.length; i += 4) px[i] = 255;
-        c.el.getContext('2d').putImageData(image, 0, 0);
+        c.el.getContext('2d').putImageData(c.image, 0, 0);
       }
-      dropCopy(c);
+      gl.deleteSync(c.sync);
+      c.el = c.sync = null;
+      if (spare.length < 3) spare.push(c); else gl.deleteBuffer(c.buffer);
     }
   }
-  function drawShot(ms) {
-    const el = $('shot');
+  // Isi lama tidak berlaku lagi setelah WebGL context pulih.
+  function forgetShots() { copies.length = spare.length = 0; shotFb = shotRb = null; shotW = shotH = 0; }
+  function drawShot(seconds) {
     collectShots();
-    if (!views.has(selected) || !shotBox.w || ms - shotAt < 100 && shotOf === selected || flight && ms - shotAt < 250) return;
-    shotAt = ms; shotOf = selected;
-    shoot(selected, el);
+    const v = views.get(selected), on = v && shotBox.w > 0 && shotBox.seen;
+    if (pebble && (!on || pebble.of !== v)) dropPebble();
+    if (!on || copies.length > 1) return;        // GPU masih mengerjakan yang sebelumnya: jangan menumpuk
+    if (!calm) shotSpin = (shotSpin + TURN_RATE * Math.min(.05, seconds)) % (2 * Math.PI);
+    shoot(selected, $('shot'), shotSpin);
+  }
+  // Batu tidak punya mesh sendiri (semuanya satu InstancedMesh), jadi gambarnya memakai satu batu
+  // contoh dari atlas yang sama, dengan jenis dan warna yang sama.
+  let pebble = null;
+  function makePebble(v) {
+    const mesh = new THREE.Mesh(rockGeometry(1, 3, 20, 14), rocks.wear(new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, color: v.rock.color }), v.rock.tile)), sun = new THREE.PointLight(0xffffff, 3.2, 0, 0), box = new THREE.Scene();
+    sun.position.set(3, 2, 4);
+    box.add(mesh, sun, new THREE.AmbientLight(0xffffff, .12), new THREE.DirectionalLight(0xffffff, .4));
+    return pebble = { of: v, mesh, box };
+  }
+  function dropPebble() { disposeObject(pebble.mesh); pebble = null; }
+  // Uniform yang arahnya menempel pada bola ikut diputar, supaya siang dan bayangannya tetap di tempat.
+  function turnLight(v, q) {
+    const { climate, detail } = v.ball.material.userData;
+    climate?.cSun.value.applyQuaternion(q);
+    for (const m of detail?.dMoon.value ?? []) { shotAxis.set(m.x, m.y, m.z).applyQuaternion(q); m.set(shotAxis.x, shotAxis.y, shotAxis.z, m.w); }
   }
   // Gambar satu benda ke kanvas `el`. Mengembalikan setengah tinggi gambar dalam radius benda itu.
-  function shoot(id, el) {
+  function shoot(id, el, spin = null) {
     const v = views.get(id), main = renderer.domElement, q = renderer.getPixelRatio(), w = Math.min(main.width, Math.round((el.side ?? shotBox.w) * q)), h = Math.min(main.height, Math.round((el.side ?? shotBox.h) * q)), g = el.getContext('2d');
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
-    if (v.hole || v.rock) {              // tanpa mesh sendiri
+    if (v.hole || v.rock && spin === null) {       // tanpa mesh sendiri
       g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#eaeaea'; g.lineWidth = 1.5 * q; g.fillStyle = v.rock ? '#8d8d86' : '#000';
-      g.beginPath(); g.arc(w / 2, h / 2, h * (v.rock ? .12 : .26), 0, 7); g.fill(); if (v.hole) g.stroke();
-      return v.rock ? 1 / .24 : 1 / .52;
+      if (v.rock) { g.fillStyle = '#8d8d86'; g.beginPath(); g.arc(w / 2, h / 2, h * .12, 0, 7); g.fill(); return 1 / .24; }
+      const R = h * .26, disk = (a, b) => { for (let i = 0; i < 3; i++) { g.strokeStyle = ['#e8c79a', '#c08a5a', '#7d5a44'][i]; g.lineWidth = q * (1.8 - .4 * i); g.setLineDash([R * (.5 + .2 * i), R * .12]); g.lineDashOffset = -R * (spin ?? 0) * (2 - .5 * i); g.beginPath(); g.ellipse(w / 2, h / 2, R * (1.45 + .22 * i), R * (.3 + .05 * i), -.2, a, b); g.stroke(); } g.setLineDash([]); };
+      disk(Math.PI, 2 * Math.PI);        // piringan di belakang, bayangan, lalu piringan di depan
+      g.fillStyle = '#000'; g.strokeStyle = '#eaeaea'; g.lineWidth = 1.5 * q; g.beginPath(); g.arc(w / 2, h / 2, R, 0, 7); g.fill(); g.stroke();
+      disk(0, Math.PI);
+      return 1 / .52;
     }
-    const off = scene.children.filter(o => o !== v.group && !o.isLight && o.visible), shown = v.group.visible, scale = v.group.scale.x, tiny = !(v.shown > .5);
-    for (const o of off) o.visible = false;
+    const corner = (box, r) => {
+      const d = r / Math.sin(14 * Math.PI / 180);
+      lens2.position.addScaledVector(shotFrom, d);
+      lens2.near = d * .02; lens2.far = d * 20; lens2.aspect = w / h;
+      lens2.updateProjectionMatrix();
+      lens2.lookAt(shotAxis);
+      renderer.setViewport(0, 0, w / q, h / q); renderer.setScissor(0, 0, w / q, h / q); renderer.setScissorTest(true);
+      renderer.render(box, lens2);
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, screen2.w, screen2.h);
+      copyShot(el, w, h);
+    };
+    if (v.rock) {
+      const { mesh, box } = pebble ?? makePebble(v);
+      mesh.quaternion.setFromAxisAngle(shotAxis.set(.3, 1, .1).normalize(), spin);
+      shotFrom.set(0, .3, 1).normalize(); lens2.position.set(0, 0, 0); shotAxis.set(0, 0, 0);
+      corner(box, 1.5);
+      return 1.5;
+    }
+    const shown = v.group.visible, scale = v.group.scale.x, tiny = !(v.shown > .5);
+    hiddenNow.length = 0;
+    for (const o of scene.children) if (o !== v.group && !o.isLight && o.visible) { hiddenNow.push(o); o.visible = false; }
     v.group.visible = true;
     if (tiny) v.group.scale.setScalar(1);
     const close = !!v.near;
     comeNear(v, h > 2 * NEAR_PX);
-    const span = v.pulsar ? 5 : v.ring ? 1.45 : v.ball ? 1.25 : 5, r = v.base * v.group.scale.x * span;
+    const span = v.pulsar ? 5 : v.ring ? 1.45 : looks.get(id)?.kind === 'asteroid' ? 1.75 : v.ball ? 1.25 : 5, r = v.base * v.group.scale.x * span;
     shotFrom.copy(starAt.value).sub(v.group.position);
     if (v.light || shotFrom.length() < 1e-3) shotFrom.set(0, 0, 1);
     shotFrom.y = 0;
     shotFrom.normalize().applyAxisAngle(camera.up, .6).setY(.3).normalize();
-    const d = r / Math.sin(14 * Math.PI / 180);
-    lens2.position.copy(v.group.position).addScaledVector(shotFrom, d);
-    lens2.near = d * .02; lens2.far = d * 20; lens2.aspect = w / h;
-    lens2.updateProjectionMatrix();
-    lens2.lookAt(v.group.position);
-    renderer.setViewport(0, 0, w / q, h / q); renderer.setScissor(0, 0, w / q, h / q); renderer.setScissorTest(true);
-    renderer.render(scene, lens2);
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, screen2.w, screen2.h);
-    copyShot(el, w, h);
+    const turned = spin !== null && v.ball;
+    if (turned) {                        // sumbunya tetap miring seperti aslinya; hanya sudut putarnya yang diganti
+      shotOld.copy(v.ball.quaternion);
+      v.ball.quaternion.setFromUnitVectors(UP, shotAxis.copy(UP).applyQuaternion(shotOld)).multiply(shotTurn.setFromAxisAngle(UP, spin));
+      turnLight(v, shotTurn.copy(v.ball.quaternion).invert().multiply(shotOld));
+    }
+    lens2.position.copy(v.group.position); shotAxis.copy(v.group.position);
+    corner(scene, r);
+    if (turned) { turnLight(v, shotTurn.invert()); v.ball.quaternion.copy(shotOld); }
     comeNear(v, close);
-    for (const o of off) o.visible = true;
+    for (const o of hiddenNow) o.visible = true;
     v.group.visible = shown;
     if (tiny) v.group.scale.setScalar(scale);
     return span;
@@ -4261,7 +4351,7 @@ async function start() {
     });
     sim.belt.onDrop = gone => {
       const { array: hue } = beltMesh.instanceColor, { tile } = beltMesh.geometry.attributes;
-      beltTurn.forEach((_, i) => i).filter(i => !gone.has(i)).forEach((from, to) => { hue.copyWithin(3 * to, 3 * from, 3 * from + 3); tile.array[to] = tile.array[from]; });   // rupa tiap batu ikut bergeser
+      beltTurn.map((_, i) => i).filter(i => !gone.has(i)).forEach((from, to) => { hue.copyWithin(3 * to, 3 * from, 3 * from + 3); tile.array[to] = tile.array[from]; });   // rupa tiap batu ikut bergeser
       beltMesh.instanceColor.needsUpdate = tile.needsUpdate = true;
       beltTurn = beltTurn.filter((_, i) => !gone.has(i));
       showBelt();
@@ -4613,23 +4703,31 @@ async function start() {
     }
   }
   let bloom;                             // null bila GPU tidak mendukung texture HDR
-  const lights = [], others = [];
+  const lights = [], others = [], holes = [];
   function drawBloom() {
-    lights.length = others.length = 0;
-    let most = 0;
-    const holes = sim.bodies.filter(b => Compact.isHole(b) && views.get(b.id).shown > .01).map(b => views.get(b.id));
-    let keep = 1;
+    lights.length = others.length = holes.length = 0;
+    let most = 0, keep = 1;
+    for (const b of sim.bodies) if (Compact.isHole(b)) { const h = views.get(b.id); if (h.shown > .01) holes.push(h); }
     for (const v of views.values()) {
       if (!v.group.visible || !(v.screen?.depth > 0)) continue;
-      const o = { at: v.group.position, r: v.base * v.group.scale.x, star: v.star };
-      if (!v.star) { if (!v.rock && !v.hole) others.push(o); continue; }
-      const m = v.screen.r;
+      const o = v.lamp ??= { at: v.group.position, r: 0, star: false }, m = v.screen.r;
+      o.r = v.base * v.group.scale.x; o.star = !!v.star;
+      if (!v.star) {
+        if (v.rock || v.hole) continue;
+        const hot = m > 3 && climateView.glows(v);
+        if (hot !== !!v.hot) { v.hot = hot; v.ball?.layers[hot ? 'enable' : 'disable'](2); }
+        (hot ? lights : others).push(o);
+        if (hot) { o.star = true; most = Math.max(most, m); }       // cakramnya sendiri diredam seperti bintang, supaya retak lavanya tetap jelas
+        continue;
+      }
       if (Math.abs(v.screen.x - screen2.w / 2) > screen2.w / 2 + 3 * m || Math.abs(v.screen.y - screen2.h / 2) > screen2.h / 2 + 3 * m) continue;
       lights.push(o); most = Math.max(most, m);
       // Bintang di belakang lubang hitam tampak di tempat lain karena lensanya, jadi bloom-nya dipudarkan.
       for (const h of holes) if (h.screen.depth > 0 && h.screen.depth < v.screen.depth) keep = Math.min(keep, ease(Math.min(1, Math.max(0, (Math.hypot(h.screen.x - v.screen.x, h.screen.y - v.screen.y) / Math.max(1, h.screen.r) - 2) / 6))));
     }
     for (const n of novae) if (n.show?.glow && n.show.group.visible) lights.push({ at: n.show.group.position, r: n.show.glow });
+    for (const b of bursts) if (b.group?.visible) { const o = b.lamp ??= { at: b.at, r: 0 }; o.r = b.flash.scale.x / 2; lights.push(o); }
+    for (const f of fires) if (!f.told || !f.show.done) { const o = f.v.lamp; if (o && !lights.includes(o)) { lights.push(o); const i = others.indexOf(o); if (i >= 0) others.splice(i, 1); } }
     if (!lights.length) return;
     bloom ??= bloom === undefined ? createBloom({ THREE, renderer, scene, hdr }) : null;
     // Seperti mata: bintang yang memenuhi layar tidak boleh menyilaukan permukaannya sendiri.
@@ -5608,7 +5706,7 @@ async function start() {
       const v = views.get(b.id);
       if (v.host) {
         const host = hostOf(b), at = views.get(host.id).group.position, d = v.group.position.distanceTo(at) / AU;
-        v.group.position.sub(at).multiplyScalar(moonStretch(host, d) / AU).add(at);
+        v.group.position.sub(at).multiplyScalar((v.stretch = moonStretch(host, d)) / AU).add(at);
       }
       v.trail?.head(v.group.position);
     });
@@ -5640,6 +5738,7 @@ async function start() {
     sky.position.copy(camera.position);
     camera.updateMatrixWorld();
     placeViews();
+    pickSharp(ms);
     drawSwarm();
     drawBelt();
     drawOrbits();
@@ -5658,19 +5757,30 @@ async function start() {
     drawNovae(playing && !aim ? Math.min(.1, Math.max(0, seconds)) : 0);
     drawRings();
     paintLines(ms);
-    if (chart) drawChart(ms); else { drawShot(ms); renderScene(); drawBloom(); if (posing) takePhoto(); }
+    if (chart) drawChart(ms); else { drawShot(seconds); renderScene(); drawBloom(); if (posing) takePhoto(); }
     camera.position.sub(lift);
     camera.updateMatrixWorld();
     if (laser.gone) vaporized();
   }
 
   let last = 0, lastText = 0;
+  let lastGpu = 0, glState = '';       // '' = normal, selain itu keadaan daruratnya
+  function showGpu() {
+    const text = `${Math.round(big.measure(scene) / MiB)} MB / 2 GB`, gl = glState || 'WebGL 2';
+    $('gpu').textContent = text; $('s-gpu').textContent = 'VRAM ' + text;
+    $('gl').textContent = $('s-gl').textContent = gl;
+    $('s-gl').className = glState ? 'bad' : '';
+  }
   // Hanya mengukur FPS. Resolusi gambar tidak pernah diturunkan.
   let pace = 1000 / 60, lastFps = 0;
   function watchPace(delta, ms) {
     if (delta <= 0 || delta > 250) return;       // tab baru aktif lagi
     pace += (delta - pace) * .05;
-    if (ms - lastFps > 500) { lastFps = ms; $('fps').textContent = Math.round(1000 / pace); }
+    if (ms - lastFps < 500) return;
+    lastFps = ms;
+    const fps = String(Math.round(1000 / pace)), each = `${pace.toFixed(1).replace('.', ',')} ms`;
+    $('fps').textContent = `${fps} · ${each}`; $('s-fps').textContent = `${fps} FPS`; $('s-ms').textContent = each;
+    if (ms - lastGpu > 2000) { lastGpu = ms; showGpu(); }
   }
 
   // ---------- Shader disiapkan lebih dulu ----------
@@ -5729,7 +5839,7 @@ async function start() {
         return;
       }
       for (const stars of [1, 0, 2]) { await prepare(list, stars); await prepare(glows, stars, true); }
-      await prepare(marks, -1); await prepare(glows, -1, true);
+      await prepare(marks, -1); await prepare([...glows, ...marks, ...list.slice(0, 4)], -1, true);
       const spare = createLens({ THREE, renderer, scene, sky }), wait = spare.warm(camera);
       keepPrograms(); await wait; spare.dispose(true);
     } catch (e) { console.warn('Shader tidak sempat disiapkan', e); }
@@ -5747,15 +5857,20 @@ async function start() {
   // Fallback darurat (guard-view.js): simulasi dijeda selama WebGL context hilang, lalu semua
   // isi GPU disusun ulang. Shader yang gagal diganti material polos.
   const guard = createGuard({ THREE, renderer, scene,
-    onLost() { $('msg').hidden = false; $('msg').textContent = 'Kartu grafis berhenti merespons. Simulasi dijeda dan akan lanjut begitu pulih. Bila tidak pulih, muat ulang halaman.'; },
+    onLost() { glState = 'WebGL terputus'; showGpu(); $('msg').hidden = false; $('msg').textContent = 'Kartu grafis berhenti merespons. Simulasi dijeda dan akan lanjut begitu pulih. Bila tidak pulih, muat ulang halaman.'; },
     onRestored() {
       $('msg').hidden = true;
+      glState = ''; forgetShots();
       big.drop();
       galaxy.dome.material.map?.dispose(); galaxy.dome.material.map = null; loadSky(); rocks.reload();
-      for (const [id, v] of views) if (v.fine === 'done') { coarsen(id); refine(id); }     // lukisan 4K tidak disimpan di memori, jadi dibuat lagi
+      const old = [...sets.values()];
+      sets.clear();                    // isi texture hilang bersama konteksnya: semua peta dimuat dan dilukis lagi
+      for (const [id, v] of views) { coarsen(id); const { set, own } = v; v.set = v.own = null; v.painted = false; set?.users.delete(v); show(v); drop(own); dress(id, v); }
+      for (const s of old) { drop(s.maps); s.low?.dispose(); }
     },
     onPlain() {
-      for (const [id, v] of views) if (v.ball?.material.userData.plain && v.look) coarsen(id);      // material polos hanya mengenal peta kecil
+      for (const [id, v] of views) if (v.look && v.ball && plainOf(v)) { coarsen(id); show(v); }      // material polos hanya mengenal peta kecil
+      glState = 'Shader cadangan';
       say('Sebagian shader gagal di perangkat ini, jadi tampilan sederhana dipakai.'); } });
   function frame(ms) {
     if (guard.lost) { last = ms; return; }
@@ -5824,11 +5939,12 @@ async function start() {
   started = true;
   $('msg').hidden = true;
   renderer.setAnimationLoop(frame);
+  auditOnce();
   setTimeout(warmShaders, 1500, false);
 
   // Untuk eksperimen dari konsol browser.
   lockDock();
-  window.sandbox = { sim, views, blowUp, makeRing: castRing, setGain, reverseTime, setTimer, setChart, get chart() { return chart; }, chartView, paintBy, rollPlanet, setSurface, get surface() { return surface; }, exportState, importState, locker, guides, hideUi, photo, when, spawnBody, present, restore, renderer, ringsView, setPlaying, setRate, select, focusOn, big, galaxy, sharp, enlarge, sharpen, get lens() { return lens; }, rocks, bursts, idle, guard, refine, coarsen, startBurst, get swarm() { return swarm; }, get beltMesh() { return beltMesh; }, bodiesChanged, looks, setContact, centerOf, pathOf, get cloud() { return cloud; }, get preset() { return preset; }, gen, makeSystem, startCloud, stopCloud, drawCloud, setCloudRate, keepDisk, enter, openSheet, setTool, setPlacing, setGrid, setZone, setOrbits, zones, itemBody, hostNear, checkpoint, undo, setHand, setFrozen, dropRogue, toggleSpinTest, setSpacetime, setStuff, signs, lags, history, findSigns, get hand() { return hand; }, get spinTest() { return spinTest; }, CATALOG, get sheet() { return sheet; }, get selected() { return selected; }, refreshInspector, runAging, rebirth, starOf, detonate, fireStar: (id, s) => views.get(id).star.fire(s), setAging, evolveTo, explode, novae, get bloom() { return bloom; }, get aging() { return aging; }, steer, approach, resetBody, openPage, setSliding, report: id => reportOf(targetOf(id), climates.get(id)), get page() { return page; }, get loose() { return loose; }, get roamed() { return roamed; }, climates, matterOf, setTilt, setPressure, balance, showClimate, get lens() { return lens; }, laser, setLaser, castLaser, stopLaser, laserPace, get rate() { return rate; }, get energyError() { return maxErr; }, fires, planMeteor, dropMeteor, setDrag, impactView, focusOn, unfocus, sky, sharpen, get focus() { return focus; }, get flight() { return flight; }, get iso() { return iso; }, setUnits, buildBelt, belt, openDrawer, showExtent, controls, spawnMode: setSpawning, setImpacts, setPlaying, setFollow, sim, renderer, camera, update, setRate, draw, reset, syncViews, showNumbers, spawnBody, select, views, scene, bursts, VECTORS, choosePreset, watchPace, setForecast, setCohesion, setTides, setLagrange, locked, get forecast() { return forecast; }, get now() { return now; } };
+  window.sandbox = { sim, views, blowUp, makeRing: castRing, setGain, reverseTime, setTimer, setChart, get chart() { return chart; }, chartView, paintBy, rollPlanet, setSurface, get surface() { return surface; }, exportState, importState, locker, guides, hideUi, photo, when, spawnBody, present, restore, renderer, ringsView, setPlaying, setRate, select, focusOn, big, galaxy, sharp, sets, enlarge, audit, get lens() { return lens; }, rocks, bursts, idle, guard, coarsen, startBurst, get swarm() { return swarm; }, get beltMesh() { return beltMesh; }, bodiesChanged, looks, setContact, centerOf, pathOf, get cloud() { return cloud; }, get preset() { return preset; }, gen, makeSystem, startCloud, stopCloud, drawCloud, setCloudRate, keepDisk, enter, openSheet, setTool, setPlacing, setGrid, setZone, setOrbits, zones, itemBody, hostNear, checkpoint, undo, setHand, setFrozen, dropRogue, toggleSpinTest, setSpacetime, setStuff, signs, lags, history, findSigns, get hand() { return hand; }, get spinTest() { return spinTest; }, CATALOG, get sheet() { return sheet; }, get selected() { return selected; }, refreshInspector, runAging, rebirth, starOf, detonate, fireStar: (id, s) => views.get(id).star.fire(s), setAging, evolveTo, explode, novae, get bloom() { return bloom; }, get aging() { return aging; }, steer, approach, resetBody, openPage, setSliding, report: id => reportOf(targetOf(id), climates.get(id)), get page() { return page; }, get loose() { return loose; }, get roamed() { return roamed; }, climates, matterOf, setTilt, setPressure, balance, showClimate, get lens() { return lens; }, laser, setLaser, castLaser, stopLaser, laserPace, get rate() { return rate; }, get energyError() { return maxErr; }, fires, planMeteor, dropMeteor, setDrag, impactView, focusOn, unfocus, sky, get focus() { return focus; }, get flight() { return flight; }, get iso() { return iso; }, setUnits, buildBelt, belt, openDrawer, showExtent, controls, spawnMode: setSpawning, setImpacts, setPlaying, setFollow, sim, renderer, camera, update, setRate, draw, reset, syncViews, showNumbers, spawnBody, select, views, scene, bursts, VECTORS, choosePreset, watchPace, setForecast, setCohesion, setTides, setLagrange, locked, get forecast() { return forecast; }, get now() { return now; } };
 }
 
 start().catch(err => {

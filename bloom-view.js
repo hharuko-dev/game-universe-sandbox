@@ -1,8 +1,8 @@
 // ============================================================
 // HDR BLOOM (Fase 7): cahaya bintang yang meluber di kamera. Hanya menggambar.
 //
-// Hanya bintang dan ledakan (lapisan 2) yang menjadi sumbernya, jadi planet, garis,
-// bintang latar, dan UI tidak ikut berpendar. Urutannya:
+// Hanya bintang, lava, dan ledakan (lapisan 2) yang menjadi sumbernya, di atas ambang yang
+// tinggi. Permukaan biasa, garis, bintang latar, dan UI tidak ikut berpendar. Urutannya:
 //   1. sumber digambar ke texture HalfFloat setengah ukuran layar, dengan pancaran
 //      linear tanpa batas atas; benda yang lewat di depannya digambar hitam;
 //   2. texture itu diperkecil bertahap lalu diperbesar lagi (13 dan 9 sampel);
@@ -39,6 +39,7 @@ export function createBloom({ THREE, renderer, scene, hdr }) {
   // Benda di depan bintang: bola hitam sederhana, satu draw call.
   const shade = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0 }), SHADES), front = new THREE.Scene().add(shade), pose = new THREE.Matrix4();
   shade.frustumCulled = false;
+  const discs = [null, null, null, null];
   let source = null, chain = [];
 
   function fit() {
@@ -91,8 +92,15 @@ export function createBloom({ THREE, renderer, scene, hdr }) {
     for (let i = LEVELS - 1; i > 0; i--) run(up, chain[i], chain[i - 1]);
     power.value = strength;
     // Empat bintang yang tampak paling besar diredam di atas cakramnya sendiri.
-    const discs = lights.filter(l => l.star).sort((a, b) => b.r / b.at.distanceTo(eye) - a.r / a.at.distanceTo(eye));
-    ball.value.forEach((v, i) => { const l = discs[i]; if (l) { sun.copy(l.at).applyMatrix4(camera.matrixWorldInverse); v.set(sun.x, sun.y, sun.z, l.r); } else v.set(0, 0, 0, 0); });
+    for (const v of ball.value) v.set(0, 0, 0, 0);
+    for (let i = 0; i < 4; i++) discs[i] = null;
+    for (const l of lights) if (l.star) {
+      l.wide = l.r / l.at.distanceTo(eye);
+      let i = 4;
+      while (i && (!discs[i - 1] || discs[i - 1].wide < l.wide)) { if (i < 4) discs[i] = discs[i - 1]; i--; }
+      if (i < 4) discs[i] = l;
+    }
+    ball.value.forEach((v, i) => { const l = discs[i]; if (l) { sun.copy(l.at).applyMatrix4(camera.matrixWorldInverse); v.set(sun.x, sun.y, sun.z, l.r); } });
     lens.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]);
     run(show, chain[0], null);
     renderer.autoClear = auto;

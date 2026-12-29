@@ -11,6 +11,8 @@ const SHOWN_ORBITS = 1.2;              // putaran per detik di permukaan, paling
 const WAVE_MS = 2600;                  // gelombang kejut dari titik tabrakan ke sisi seberang
 const BINS = 128;                      // kerapatan cincin menurut radius
 
+import { hdr } from './star-view.js';
+
 const NOISE = `
   float h3(vec3 q){ q = fract(q * .3183 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
   float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -134,12 +136,15 @@ export function createImpactView({ THREE, toScene, calm, rocks: stones }) {
     // Semburan balistik: p = n + v t - g t^2 / 2 ke arah permukaan, dalam radius benda.
     const p = new THREE.BufferAttribute(new Float32Array(JETS * 3), 3), side = new THREE.Vector3(), v = new THREE.Vector3();
     const jets = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', p), new THREE.ShaderMaterial({
-      uniforms: { d: { value: dir }, t: { value: 0 }, px: { value: 3 } },
+      uniforms: { d: { value: dir }, t: { value: 0 }, px: { value: 3 }, hdr },
       vertexShader: `uniform vec3 d; uniform float t, px; varying float k; void main(){
         vec3 q = d + position * t - d * .8 * t * t; k = length(q) < .98 ? 0. : 1. - t / 2.6;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); gl_PointSize = px * (.3 + .7 * k) * (.35 + 1.1 * fract(position.x * 91.7 + position.z * 37.1)); }`,
-      fragmentShader: `varying float k; void main(){ if (k <= 0. || length(gl_PointCoord - .5) > .5) discard; gl_FragColor = vec4(mix(vec3(.75, .2, .05), vec3(1., .85, .5), k), min(1., 1.6 * k)); }`,
-      transparent: true, depthWrite: false }));
+      fragmentShader: `varying float k; uniform float hdr; void main(){ if (k <= 0.) discard;
+        float r = length(gl_PointCoord - .5) * 2., a = exp(-4. * r * r) * smoothstep(1., .6, r) * min(1., 1.6 * k);       // bulatan lembut, bukan kotak atau cakram keras
+        vec3 c = mix(vec3(.75, .2, .05), vec3(1., .85, .5), k) * a; gl_FragColor = vec4(hdr > .5 ? .35 * max(c - .55, 0.) : c, 1.); }`,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    jets.layers.enable(2);
     group.add(shell, jets);
     let sun = false;
     function aim(impact) {
@@ -161,7 +166,7 @@ export function createImpactView({ THREE, toScene, calm, rocks: stones }) {
       shell.material.uniforms.a.value = .85 * (1 - k) ** 1.4;
       jets.scale.setScalar(Math.max(r, least * .35));
       jets.material.uniforms.t.value = 2.6 * k;
-      jets.material.uniforms.px.value = 4.5 * ratio;
+      jets.material.uniforms.px.value = 8.5 * ratio;
     } };
   }
   const wave = (v, impact, ms) => { if (v.ball) v.wave = { t0: ms, dir: impact.dir, power: impact.molten ? 1 : Math.min(1, .35 + impact.crater / 4e-5) }; };

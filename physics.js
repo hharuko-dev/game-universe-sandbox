@@ -14,6 +14,9 @@ const Physics = (() => {
   // Puing, serta pasangan objek kompak, bisa saling mengitari sangat rapat. Hanya untuk
   // pasangan itu gaya jarak dekatnya dihaluskan, supaya langkahnya tidak mengecil tanpa batas.
   const ROUGH2 = .005 ** 2;
+  // Benda utuh dengan puing yang baru lepas darinya: softening-nya mengikuti ukuran pasangan itu
+  // (sekian kali jumlah radius), jadi tarikannya sudah hampir penuh begitu puing menjauh.
+  const NEAR = 8;
   const LOOSE = 1e-9;                  // lebih ringan dari ini (2x Ceres) dianggap batuan lepas
   // Contoh serpihan kecil dari satu tabrakan: jumlah, radius terkecil dan terbesar (AU),
   // dan batas seluruh pecahan di simulasi supaya biayanya terjaga.
@@ -53,6 +56,7 @@ const Physics = (() => {
       this.rings = [];                 // cincin buatan (rings.js); partikel uji tanpa massa
       this.belt = null;                // batuan sabuk (belt.js); ditarik dan menarik balik benda
       this.group = new Int32Array(0);  // indeks planet pusat kelompok tiap benda, atau -1
+      this.kindOf = new Uint8Array(64); this.wide = new Float64Array(64);   // larik kerja, dipakai ulang tiap langkah
       this.pacing = new Map();         // id planet -> waktu putar terpendek di kelompoknya (tahun)
       // spin = vektor kecepatan sudut (rad/tahun), cohesion dalam Pa. Larik spin
       // selalu diganti, tidak pernah diubah isinya, jadi aman dipakai bersama salinan.
@@ -68,7 +72,7 @@ const Physics = (() => {
     // simulasi asal. `keep` menyaring benda yang ikut disalin.
     clone(keep = () => true) {
       const c = new NBody({ dt: this.dt });
-      for (const k of ['eps2', 'steps', 'reach', 'skin', 'fission', 'impacts', 'drag', 'maxBodies', 'gain', 'arrow', 'collisions']) c[k] = this[k];
+      for (const k of ['eps2', 'steps', 'reach', 'skin', 'local', 'fission', 'impacts', 'drag', 'maxBodies', 'gain', 'arrow', 'collisions']) c[k] = this[k];
       const kept = this.bodies.map(b => keep(b));
       c.bodies = this.bodies.filter((_, i) => kept[i]).map(b => ({ ...b, near: b.near && new Set(b.near), craters: b.craters?.map(x => ({ ...x })) }));
       for (const k of STATE) c[k] = this[k].filter((_, n) => kept[Math.floor(n / 3)]);
@@ -116,7 +120,7 @@ const Physics = (() => {
         if (group[i] >= 0 && group[i] === group[j]) continue;      // dihitung di cruise()
         const a = 3 * i, b = 3 * j;
         const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
-        const d2 = dx * dx + dy * dy + dz * dz + (kind[i] + kind[j] > 1 && this.rough(bodies[i], bodies[j], kind[i] + kind[j]) ? ROUGH2 : eps2);
+        const d2 = dx * dx + dy * dy + dz * dz + (kind[i] + kind[j] > 1 ? this.rough(bodies[i], bodies[j], kind[i] + kind[j]) : eps2);
         const R2 = ghost ? this.overlap(bodies[i], bodies[j]) : 0;
         const f = d2 < R2 ? g / (R2 * Math.sqrt(R2)) : g / (d2 * Math.sqrt(d2));
         const fi = f * bodies[j].mass, fj = f * bodies[i].mass;
@@ -237,22 +241,23 @@ const Physics = (() => {
     same(A, B) { return !!A.host && (A.host === B.id || A.host === B.host) || !!B.host && B.host === A.id; }
     // 4 = puing, 1 = objek kompak, 0 = lainnya; lihat rough().
     kinds() {
-      const { bodies } = this, out = new Uint8Array(bodies.length);
-      for (let i = 0; i < out.length; i++) out[i] = bodies[i].fragment ? 4 : bodies[i].compact ? 1 : 0;
+      const { bodies } = this, out = this.kindOf.length < bodies.length ? this.kindOf = new Uint8Array(bodies.length + 64) : this.kindOf;
+      for (let i = 0; i < bodies.length; i++) out[i] = bodies[i].fragment ? 4 : bodies[i].compact ? 1 : 0;
       return out;
     }
     // Pasangan yang gaya jarak dekatnya dihaluskan: sesama puing, sesama objek kompak, dan
     // puing dengan induknya selama belum terpisah. Puing yang lewat di dekat planet lain
     // ditarik penuh. `sum` = jumlah kinds() keduanya.
-    rough(A, B, sum) { return sum === 4 ? !!A.near?.has(B.id) : sum > 1; }
+    // Mengembalikan kuadrat softening-nya.
+    rough(A, B, sum) { return sum === 4 ? A.near?.has(B.id) ? Math.max(this.eps2, Math.min(ROUGH2, (NEAR * (A.radius + B.radius)) ** 2)) : this.eps2 : sum > 1 ? ROUGH2 : this.eps2; }
     softening2(A, B) {
       const kind = b => b.fragment ? 4 : b.compact ? 1 : 0;
-      return this.same(A, B) ? 0 : this.rough(A, B, kind(A) + kind(B)) ? ROUGH2 : this.eps2;
+      return this.same(A, B) ? 0 : this.rough(A, B, kind(A) + kind(B));
     }
     // Puing dan batuan ringan tidak bisa melempar atau dilempar secara berarti dari dalam
     // gambar planet, jadi ia menabrak kulitnya: skin(), yang bisa lebih lebar dari reach().
     loose(b) { return !!b.fragment || b.mass < LOOSE; }
-    shell(planet, small) { return planet.host ? planet.radius : this.loose(small) && !this.loose(planet) ? Math.max(this.skin(planet), this.reach(planet)) : this.touchRadius(planet); }
+    shell(planet, small) { return planet.host ? planet.radius : small.host && this.loose(planet) ? this.local(planet, small) : this.loose(small) && !this.loose(planet) ? Math.max(this.skin(planet), this.reach(planet)) : this.touchRadius(planet); }
     range(A, B) { return this.shell(A, B) + this.shell(B, A); }
     // Satelit digambar lebih jauh dari planetnya, jadi batas tabrakannya selalu radius asli.
     touchRadius(b) { return b.host ? b.radius : this.reach(b); }
@@ -357,7 +362,7 @@ const Physics = (() => {
       if (tug) while (ticks > 1 && (ticks * unit) ** 2 > SAFE * SAFE * TUG_EPS2 ** 1.5 / (G * Math.abs(tug.mass))) ticks /= 2;
       for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
         if (group[i] >= 0 && group[i] === group[j]) continue;      // punya langkahnya sendiri
-        const a = 3 * i, b = 3 * j, eps2 = kind[i] + kind[j] > 1 && this.rough(bodies[i], bodies[j], kind[i] + kind[j]) ? ROUGH2 : this.eps2;
+        const a = 3 * i, b = 3 * j, eps2 = kind[i] + kind[j] > 1 ? this.rough(bodies[i], bodies[j], kind[i] + kind[j]) : this.eps2;
         const x = pos[b] - pos[a], y = pos[b + 1] - pos[a + 1], z = pos[b + 2] - pos[a + 2];
         const u = vel[b] - vel[a], v = vel[b + 1] - vel[a + 1], w = vel[b + 2] - vel[a + 2];
         const rr = x * x + y * y + z * z, rv = x * u + y * v + z * w, vv = u * u + v * v + w * w;
@@ -378,6 +383,8 @@ const Physics = (() => {
     reach(body) { return body.radius; }
     // Batas yang dikenai puing dan batuan ringan. UI menyamakannya dengan ukuran gambar.
     skin(body) { return this.reach(body); }
+    // Jari-jari puing saat bertemu satelit, yang jaraknya digambar dalam skala lain.
+    local(small) { return small.radius; }
 
     // Tabrakan: jarak pusat <= R_i + R_j di titik mana pun sepanjang sub-step,
     // bukan hanya di akhirnya, jadi benda cepat tidak bisa melompati benda lain.
@@ -389,7 +396,9 @@ const Physics = (() => {
         let first = Infinity, hit = null, touch = null;
         // Batas kasar per benda, supaya pasangan yang jauh cepat dilewati. Objek kompak
         // punya jangkauan sobek sendiri, jadi selalu diperiksa penuh.
-        const wide = bodies.map(b => b.compact ? Infinity : 1.5 * Math.max(b.radius, this.reach(b), this.skin(b)) + Atmosphere.top(b));
+        if (this.wide.length < bodies.length) this.wide = new Float64Array(bodies.length + 64);
+        const { wide } = this;
+        for (let i = 0; i < bodies.length; i++) { const b = bodies[i]; wide[i] = b.compact ? Infinity : 1.5 * Math.max(b.radius, this.reach(b), this.skin(b)) + Atmosphere.top(b); }
         for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
           if (this.group[i] >= 0 && this.group[i] === this.group[j]) continue;                       // sudah diperiksa cruise()
           const a = 3 * i, b = 3 * j;
@@ -437,7 +446,7 @@ const Physics = (() => {
       if (Atmosphere.enters(this.bodies[i], this.bodies[j])) { [i, j] = [j, i]; touch = touch.map(x => -x); }
       const A = this.bodies[i], B = this.bodies[j], a = 3 * i, b = 3 * j, { pos, vel, from } = this;
       const entry = Atmosphere.enter(A, B, touch, [0, 1, 2].map(k => vel[b + k] - vel[a + k]), this.softening2(A, B));
-      if (entry.fate !== 'skip') return this.merge(i, j, touch, entry);
+      if (entry.fate !== 'skip' || entry.scrape) return this.merge(i, j, touch, entry);
       const M = A.mass + B.mass, out = this.entering(A, B) * (1 + 1e-9);
       for (let k = 0; k < 3; k++) {
         const p = A.mass * vel[a + k] + B.mass * vel[b + k];
@@ -466,14 +475,15 @@ const Physics = (() => {
     // touch = r_j - r_i saat bersentuhan. Momentum sudut menjadi putaran benda baru:
     //   L = I1 w1 + I2 w2 + mu (r x v), I = 2/5 m R^2
     // dengan |r| paling jauh R1 + R2 fisika, juga bila batasnya "Ukuran gambar".
-    // entry = hasil atmosphere.js bila benda ringannya sudah melewati atmosfer.
+    // entry = hasil atmosphere.js bila benda ringannya sudah melewati atmosfer. Yang besar
+    // (entry.big) hampir tidak kehilangan massa di udara, jadi tabrakannya dihitung penuh.
     merge(i, j, touch, entry = null) {
       if (this.bodies[i].compact || this.bodies[j].compact) return this.swallow(i, j, touch);
       const spin = this.mergedSpin(i, j, touch);
       this.handOver(i, j);
       if (this.bodies[j].mass > 1.01 * this.bodies[i].mass) { [i, j] = [j, i]; touch = touch.map(x => -x); }
       const A = this.bodies[i], B = this.bodies[j], m = A.mass + B.mass;
-      const impact = !this.impacts || entry && entry.fate !== 'ground' ? null : entry ? NBody.landing(A, B, entry) : Impacts.assess(A, B, touch, [0, 1, 2].map(k => this.vel[3 * j + k] - this.vel[3 * i + k]), this.softening2(A, B));
+      const impact = !this.impacts || entry && !entry.big && entry.fate !== 'ground' ? null : entry && !entry.big ? NBody.landing(A, B, entry) : Impacts.assess(A, B, touch, [0, 1, 2].map(k => this.vel[3 * j + k] - this.vel[3 * i + k]), this.softening2(A, B));
       if (impact?.disk && this.arrow < 0) for (const k of ['L', 'axis']) impact.disk[k] = impact.disk[k].map(x => -x);
       if (A.heat || B.heat) A.heat = (A.mass * (A.heat ?? 0) + B.mass * (B.heat ?? 0)) / m;
       const speed = Math.hypot(...[0, 1, 2].map(k => this.vel[3 * i + k] - this.vel[3 * j + k]));
@@ -615,9 +625,10 @@ const Physics = (() => {
       if (impact.escape) impact.pieces = this.eject(A, B, impact);
     }
 
-    // Puing yang melampaui laju lepas menjadi benda N-body biasa. Kecepatannya
-    // sudah dikurangi laju lepas, karena softening puing membuat tarikan sedekat itu
-    // hilang: v = sqrt(v_lontar^2 - v_lepas^2). Massa, momentum linear, dan
+    // Puing yang melampaui laju lepas menjadi benda N-body biasa. Softening pasangan
+    // induk-puing menghilangkan sebagian tarikan di dekat permukaan, jadi kecepatannya
+    // dikurangi sebesar potensial yang hilang itu saja, dan laju jauhnya tetap benar:
+    //   v^2 = v_lontar^2 - v_lepas^2 + 2GM / sqrt(R^2 + eps^2) Massa, momentum linear, dan
     // momentum sudut total kekal: A terdorong balik dan putarannya disesuaikan.
     eject(A, B, { dir, escape }) {
       const room = Math.min(this.maxBodies - this.bodies.length, FRAGMENTS_MAX - this.bodies.filter(b => b.fragment).length), count = Math.min(8, room);
@@ -636,7 +647,7 @@ const Physics = (() => {
       const away = share.map((_, q) => {              // kerucut 45 derajat dari titik tabrakan
         const n = q < count ? q : (q - count + .5) * count / chips - .5;
         const launch = Math.min(escape.max, escape.speed * ((n + .5) / count) ** (-1 / 1.65)), a = q * 2.399963;
-        const v = Math.sqrt(Math.max(0, launch ** 2 - escape.speed ** 2));
+        const r0 = R * Math.cbrt(share[q] / M), soft2 = Math.max(this.eps2, Math.min(ROUGH2, (NEAR * (R + r0)) ** 2)), v = Math.sqrt(Math.max(0, launch ** 2 - escape.speed ** 2) + 2 * G * this.gain * M / Math.sqrt(R * R + soft2));
         return dir.map((x, k) => v * Math.SQRT1_2 * (x + u[k] * Math.cos(a) + w[k] * Math.sin(a)));
       });
       const sum = [0, 1, 2].map(k => away.reduce((s, v, n) => s + share[n] * v[k], 0)), r = dir.map(x => x * R);
@@ -881,7 +892,7 @@ const Physics = (() => {
       c.onMerge = ({ kept, lost, entry }) => {
         const t = this.tracks.get(lost.id);
         if (!t && !this.tracks.has(kept.id)) return;   // sesama fragmen
-        note(kept, `${lost.name} ${entry ? 'masuk atmosfer' : 'menabrak'} ${kept.name}`);
+        note(kept, `${lost.name} ${entry && !entry.big ? 'masuk atmosfer' : 'menabrak'} ${kept.name}`);
         if (t) t.end = this.events.at(-1).pos;
       };
       c.onSkip = ({ planet, body }) => { if (this.tracks.has(body.id)) note(body, `${body.name} menembus atmosfer ${planet.name}`); };
