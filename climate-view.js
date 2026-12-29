@@ -55,21 +55,26 @@ export function createClimateView({ THREE, detail }) {
           if (cOn > .5) {
             float night = smoothstep(12., 40., cSwing) * step(.02, max(z.a, z.r));
             z.r = mix(z.r, smoothstep(274., 255., here), night);
-            float a = f3(P * 2.6 + 11., 6);   // rata-rata 0,5
-            float t = clamp((a - .5) / .52 + .5, 0., 1.);                 // kira-kira merata 0..1
             vec3 q = diffuseColor.rgb;
-            const vec3 SEA = vec3(.010, .045, .115), ICE = vec3(.77, .87, .96), FROST = vec3(.80, .77, .73);
-            float fine = f3(P * 11. + 5., 7), pits = 1. - abs(2. * f3(P * 6. + 21., 6) - 1.), grain = .45 + .95 * fine + .35 * smoothstep(.8, 1., pits) - .12;
-            vec3 rock = mix(vec3(.17, .145, .12), vec3(.30, .265, .22), t) * grain;
-            vec3 metal = mix(vec3(.10, .095, .095), vec3(.20, .115, .075), smoothstep(.46, .66, f3(P * 3.4 + 7., 6))) * grain;
-            vec3 crust = mix(rock, metal, cIron);
+            // Bobot tiap lapisan lebih dulu: noise yang bobotnya nol tidak ikut dihitung. Gambarnya sama.
             float melted = cIcy * (1. - z.r);
+            float blue = cEarth * smoothstep(.0, .035, diffuseColor.b - diffuseColor.r) * (1. - smoothstep(.25, .5, diffuseColor.r));   // laut di peta Bumi
+            float baked = cBake * (1. - z.r) * smoothstep(325., 385., here);
+            float cap = (1. - cIcy) * smoothstep(.72, .86, abs(P.y)) * (1. - smoothstep(0., .25, max(z.r, z.g)));
+            bool ground = max(cCrust, melted) > 0. || baked > 0. || cap > 0. || z.r >= .004 || cDry > 0. && blue > 0.;
+            float a = .5, t = .5, grain = 1.;
+            if (ground || cSea >= .002 || cFlood >= .002 || cSteam > 0. || cGas > 0.) {
+              a = f3(P * 2.6 + 11., 6);       // rata-rata 0,5
+              t = clamp((a - .5) / .52 + .5, 0., 1.);                     // kira-kira merata 0..1
+            }
+            const vec3 SEA = vec3(.010, .045, .115), ICE = vec3(.77, .87, .96), FROST = vec3(.80, .77, .73);
+            if (ground) { float fine = f3(P * 11. + 5., 7), pits = 1. - abs(2. * f3(P * 6. + 21., 6) - 1.); grain = .45 + .95 * fine + .35 * smoothstep(.8, 1., pits) - .12; }
+            vec3 crust = mix(vec3(.17, .145, .12), vec3(.30, .265, .22), t) * grain;
+            if (cIron > 0. && ground) crust = mix(crust, mix(vec3(.10, .095, .095), vec3(.20, .115, .075), smoothstep(.46, .66, f3(P * 3.4 + 7., 6))) * grain, cIron);
             // Peta Bumi: dasar laut yang mengering atau daratan yang tergenang
-            float blue = cEarth * smoothstep(.0, .035, diffuseColor.b - diffuseColor.r) * (1. - smoothstep(.25, .5, diffuseColor.r));
             float dry = blue * smoothstep(-.04, .04, cDry * 1.08 - .04 - t);
             q = mix(q, vec3(.20, .165, .12) * grain, dry);
             // Terpanggang: tanaman dan tanah mengering jadi cokelat jingga
-            float baked = cBake * (1. - z.r) * smoothstep(325., 385., here);
             q = mix(q, mix(vec3(.23, .105, .045), vec3(.52, .27, .12), t) * (.45 + .65 * grain) + .12 * q, .88 * baked * (1. - blue * (1. - dry)));
             // Es pada peta yang seharusnya sudah mencair
             float white = (1. - cIcy) * smoothstep(.72, .86, abs(P.y)) * smoothstep(.22, .5, min(q.r, min(q.g, q.b)));
@@ -78,16 +83,18 @@ export function createClimateView({ THREE, detail }) {
             cWet = mix(smoothstep(-.03, .03, cSea * 1.06 - .03 - t) * step(.002, cSea), max(blue * (1. - dry) * (1. - cCrust), step(.002, cFlood) * smoothstep(-.03, .03, cFlood * 1.06 - .03 - t)), cEarth);
             cWet *= mix(1., melted, cIcy);
             q = mix(q, SEA, cWet * (1. - blue * (1. - cCrust)));
-            float edge = clamp((f3(P * 7. + 5., 5) - .5) / .52 + .5, 0., 1.);
+            float edge = z.r >= .004 || z.g >= .004 ? clamp((f3(P * 7. + 5., 5) - .5) / .52 + .5, 0., 1.) : 1.;
             cIce = (1. - cIcy) * smoothstep(-.12, .12, z.r * 1.24 - .12 - edge) * step(.004, z.r);
             q = mix(q, ICE * (.9 + .1 * grain), cIce * .93);
             float rime = smoothstep(-.12, .12, z.g * 1.24 - .12 - edge) * step(.004, z.g);
             q = mix(q, FROST, rime * .85);
             q = mix(diffuseColor.rgb, q, cClear);
             // Uap air tebal dan selubung hidrogen/helium menutupi permukaan
-            float sw = f3(vec3(P.x * 2., P.y * 9., P.z * 2.) + 1.6 * a, 6), band = .5 + .5 * sin(P.y * 22. + 3. * (sw - .5));
-            q = mix(q, vec3(.72, .70, .66) * (.88 + .2 * sw), cSteam);
-            q = mix(q, mix(vec3(.42, .33, .24), vec3(.72, .64, .52), .6 * band + .4 * sw), cGas);
+            if (cSteam > 0. || cGas > 0.) {
+              float sw = f3(vec3(P.x * 2., P.y * 9., P.z * 2.) + 1.6 * a, 6), band = .5 + .5 * sin(P.y * 22. + 3. * (sw - .5));
+              q = mix(q, vec3(.72, .70, .66) * (.88 + .2 * sw), cSteam);
+              q = mix(q, mix(vec3(.42, .33, .24), vec3(.72, .64, .52), .6 * band + .4 * sw), cGas);
+            }
             cHide = max(cSteam, cGas); cMatte = max(max(cHide, dry), max(max(cCrust, melted), cIce));
             float seen = cClear * (1. - cSteam) * (1. - cGas);
             cWet *= seen * (1. - cIce); cIce *= seen;

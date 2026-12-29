@@ -8,7 +8,7 @@
 // memerah di Bumi dan membiru di Mars tanpa warna khusus.
 // Uniform k dipakai climate-view.js untuk menebalkan atau menipiskan udaranya.
 // ============================================================
-export function createAir({ THREE, star }) {
+export function createAir({ THREE, star, globes }) {
   const vertexShader = `varying vec3 P; varying vec3 O, L; uniform vec3 star; uniform float size;
     void main(){ P = position / size; O = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz / size;
       L = normalize(inverse(mat3(modelMatrix)) * (star - modelMatrix[3].xyz) + 1e-9);
@@ -44,9 +44,9 @@ export function createAir({ THREE, star }) {
   // [warna, kekuatan, tebal] seperti di tabel PLANET
   return (size, [color, power, thick]) => {
     const c = new THREE.Color(color), top = Math.max(c.r, c.g, c.b);
-    return new THREE.Mesh(new THREE.SphereGeometry(size * thick, 128, 80), new THREE.ShaderMaterial({
+    return globes(new THREE.Mesh(undefined, new THREE.ShaderMaterial({
       uniforms: { beta: { value: new THREE.Vector3(c.r / top, c.g / top, c.b / top) }, k: { value: power }, thick: { value: thick }, size: { value: size }, star },
       vertexShader, fragmentShader, transparent: true, depthWrite: false,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })), size * thick, 128, 80);
   };
 }

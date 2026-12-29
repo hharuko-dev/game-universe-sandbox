@@ -10,11 +10,14 @@ export function galaxyFrame(THREE) {
   center.addScaledVector(north, -center.dot(north)).normalize();
   return { north, center, east: new THREE.Vector3().crossVectors(north, center) };
 }
+// Langit digambar SESUDAH benda padat, tepat di bidang jauh: piksel yang tertutup planet tidak
+// dihitung sama sekali. Hasil gambarnya sama. Yang memang di luar bidang jauh tetap terpotong.
+export const AT_FAR = 'if (gl_Position.z < gl_Position.w) gl_Position.z = gl_Position.w;';
 export function createSky({ THREE }) {
   const { north, center, east } = galaxyFrame(THREE);
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: null }, hue: { value: null }, on: { value: 0 }, N: { value: north }, C: { value: center }, E: { value: east } },
-    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); ' + AT_FAR + ' }',
     fragmentShader: `varying vec3 d; uniform sampler2D map, hue; uniform float on; uniform vec3 N, C, E; void main(){
       vec3 v = normalize(d); float l = atan(dot(v, E), dot(v, C)) / 6.2831853, a = fract(.5 - l), b = fract(a + .5) - .5;
       vec2 at = vec2(fwidth(a) <= fwidth(b) + 1e-5 ? a : b, asin(clamp(dot(v, N), -1., 1.)) / 3.14159265 + .5);
@@ -26,8 +29,8 @@ export function createSky({ THREE }) {
       #include <colorspace_fragment>
       gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255. * step(.001, gl_FragColor.b);
     }`,
-    side: THREE.BackSide, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });   // tidak transparent: harus digambar sebelum benda lain
+    side: THREE.BackSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });   // tidak transparent: harus digambar sebelum benda tembus pandang
   const dome = new THREE.Mesh(new THREE.SphereGeometry(12000, 48, 32), mat);
-  dome.renderOrder = -2; dome.frustumCulled = false; dome.visible = false;
+  dome.renderOrder = 1; dome.frustumCulled = false; dome.visible = false;
   return { dome, wear(map, hue) { mat.map = mat.uniforms.map.value = map; mat.hue = mat.uniforms.hue.value = hue; mat.uniforms.on.value = 1; dome.visible = true; } };
 }

@@ -99,11 +99,21 @@ export function createBloom({ THREE, renderer, scene, hdr }) {
     renderer.setClearColor(old, alpha);
   }
   const shift = new THREE.Vector3();
+  // Susun shader-nya di latar belakang sebelum dipakai.
+  function warm() {
+    const all = new THREE.Scene().add(...[down, up, show].map(m => new THREE.Mesh(tri, m))), solo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+    renderer.setRenderTarget(solo);
+    const wait = [renderer.compileAsync(all, flat), renderer.compileAsync(front, flat)];
+    renderer.setRenderTarget(null);
+    wait.push(renderer.compileAsync(all, flat));
+    solo.dispose();
+    return Promise.all(wait);
+  }
   function dispose() {
     source?.dispose(); for (const t of chain) t.dispose();
     source = null; chain = [];
     tri.dispose(); down.dispose(); up.dispose(); show.dispose();
     shade.geometry.dispose(); shade.material.dispose(); shade.dispose();
   }
-  return { render, dispose };
+  return { render, warm, dispose };
 }

@@ -314,16 +314,17 @@ export function createLens({ THREE, renderer, scene, sky }) {
     renderer.autoClear = true;
     return true;
   }
-  function dispose() {
+  const warm = camera => Promise.all([renderer.compileAsync(stage, camera), renderer.compileAsync(maskStage, camera)]);      // susun shader-nya di latar belakang
+  function dispose(keep = false) {       // keep = kode shader-nya dibiarkan terdaftar
     if (screen) { screen.depthTexture.dispose(); screen.dispose(); screen = null; }
     for (const t of tiles) t.dispose();
     tiles = [];
     if (table) { table.orbits.dispose(); table.turns.dispose(); table = null; }
-    mask.geometry.dispose(); mask.material.dispose();
+    mask.geometry.dispose(); quad.geometry.dispose();
+    if (!keep) { mask.material.dispose(); quad.material.dispose(); }
     for (const m of halos) m.alphaTest = 0;
     halos.clear();
     stars?.dispose(); stars = null;
-    quad.geometry.dispose(); quad.material.dispose();
   }
-  return { render, dispose };
+  return { render, warm, dispose };
 }

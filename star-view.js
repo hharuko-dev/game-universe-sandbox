@@ -81,10 +81,10 @@ const fragmentShader = `varying vec3 p, n, e; uniform float t, hdr, cells, spots
     gl_FragColor.rgb *= shift;                                     // pergeseran merah gravitasi, atau cahaya yang dipadamkan
   }`;
 
-export function createStar({ THREE, size, color, halo, rim, calm }) {
+export function createStar({ THREE, size, color, halo, rim, calm, globes }) {
   const u = { t: { value: 0 }, hdr, cells: { value: 46 }, spots: { value: 1 }, calm: { value: 0 }, gain: { value: 1 }, tint: { value: new THREE.Color(color).convertLinearToSRGB() }, deep: { value: new THREE.Vector3(1, .66, .27) }, shift: { value: new THREE.Vector3(1, 1, 1) },
     flares: { value: Array.from({ length: FLARES }, () => new THREE.Vector4()) } };
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(size, 160, 100), new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader }));
+  const ball = globes(new THREE.Mesh(undefined, new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader })), size, 160, 100);
   ball.layers.enable(GLOW_LAYER);
 
   // Lengkung plasma: tiga belas untai setengah lingkaran, satu geometry untuk semuanya.

@@ -736,7 +736,7 @@ async function start() {
   const { createAir } = await import('./air-view.js');
   const { createDetail, KIND } = await import('./detail-view.js');
   const { createBig } = await import('./big-view.js');
-  const { createSky, galaxyFrame } = await import('./sky-view.js');
+  const { createSky, AT_FAR, galaxyFrame } = await import('./sky-view.js');
   const { createRingsView } = await import('./rings-view.js');
   const { createChart, MEASURES } = await import('./chart-view.js');
   const { createGuides, GUIDES } = await import('./guides.js');
@@ -745,8 +745,8 @@ async function start() {
   let cloud = null, asking = 0;       // keadaan galaksi atau piringan yang sedang tampil
 
   // ---------- Scene ----------
-  const view = $('view');
-  const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+  const view = $('view'), screen2 = { w: view.clientWidth || 1, h: view.clientHeight || 1 };      // ukuran tampilan, dicatat resize(): membacanya dari halaman tiap frame memaksa tata letak dihitung ulang
+  const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
   const sharpest = () => Math.min(devicePixelRatio, 1.5);   // batas DPR: di atas ini hampir tak terlihat, tetapi piksel yang dihitung jauh lebih banyak
   renderer.setPixelRatio(sharpest());
   renderer.setClearColor(0x080808);
@@ -770,7 +770,13 @@ async function start() {
     img.src = 'maps/' + file;
   });
   const softness = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const rocks = createRocks({ THREE, anisotropy: softness, load: loadImage });
+  // Peta besar: didekode di worker dan dikirim ke GPU sedikit demi sedikit (big-view.js). null = dibatalkan atau gagal.
+  const offThread = typeof OffscreenCanvas === 'function' && typeof createImageBitmap === 'function';
+  async function loadMap(file, channels, alive = () => true) {
+    if (offThread) try { return await big.load(file, channels, alive); } catch (e) { console.warn(e.message); }
+    try { const img = await loadImage(file); return alive() ? wrap(img, channels) : null; } catch (e) { console.warn(e.message); return null; }
+  }
+  const rocks = createRocks({ THREE, load: loadMap });
   const impactView = createImpactView({ THREE, toScene, calm, rocks });
   const fireballView = createFireballView({ THREE, toScene, calm });
   const detailView = createDetail({ THREE });
@@ -860,8 +866,9 @@ async function start() {
     geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
     const stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: size * renderer.getPixelRatio(), sizeAttenuation: false, vertexColors: true, depthWrite: false }));
+    stars.material.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + AT_FAR); };
     stars.userData.size = size;
-    stars.renderOrder = -1;
+    stars.renderOrder = 2;             // sesudah benda padat dan Bima Sakti (sky-view.js)
     return stars;
   }
   const sky = new THREE.Group();
@@ -871,8 +878,8 @@ async function start() {
   scene.add(sky);
   async function loadSky() {
     try {
-      const [map, hue] = HUGE ? [await big.load('sky-y8.jpg', 1, () => true), wrap(await loadImage('sky-c.jpg'), 2)] : [null, null];
-      if (!map) return;
+      const [map, hue] = HUGE ? [await big.load('sky-y8.jpg', 1, () => true, { late: true }), await loadMap('sky-c.jpg', 2)] : [null, null];
+      if (!map || !hue) return map?.dispose();
       hue.wrapS = map.wrapS = THREE.RepeatWrapping;
       galaxy.wear(map, hue);
       if (lens) { lens.dispose(); lens = null; }         // langit untuk lensa difoto ulang
@@ -913,6 +920,32 @@ async function start() {
       this.count = Math.min(this.count + 1, this.max);
       this.line.geometry.setDrawRange(TRAIL_POINTS - this.count, this.count);
     }
+  }
+
+  // ---------- Bola ----------
+  // Bola satuan dihitung sekali lalu disalin. Bola yang tampak kecil di layar memakai kisi yang
+  // lebih jarang (selisih tepinya di bawah 0,05 piksel); kisi rapatnya baru dibuat saat didekati.
+  const globes = new Map(), NEAR_PX = 26;
+  function globe(size, w, h, form) {
+    const key = w + ' ' + h, unit = globes.get(key) ?? globes.set(key, new THREE.SphereGeometry(1, w, h)).get(key), geo = new THREE.BufferGeometry(), at = unit.attributes.position.array.slice();
+    for (let i = 0; i < at.length; i++) at[i] *= size;
+    geo.setAttribute('position', new THREE.BufferAttribute(at, 3));
+    geo.setAttribute('normal', unit.attributes.normal.clone());
+    geo.setAttribute('uv', unit.attributes.uv.clone());
+    geo.setIndex(unit.index.clone());
+    if (form) geo.scale(...form);
+    return geo;
+  }
+  function twoGlobes(mesh, size, w, h, form) {
+    const make = { true: () => globe(size, w, h, form), false: () => globe(size, 64, 40, form) }, kept = mesh.userData.globes = {};
+    mesh.userData.near = on => { mesh.geometry = kept[on] ??= make[on](); };
+    mesh.userData.near(false);
+    return mesh;
+  }
+  function comeNear(v, on) {
+    if (v.near === on) return;
+    v.near = on;
+    (v.shape ?? v.group).traverse(o => o.userData.near?.(on));
   }
 
   // ---------- Tampilan benda (ukuran visual, bukan radius fisika) ----------
@@ -1020,7 +1053,7 @@ async function start() {
   }
   function makeSun(group, size, color = 0xffc873) {
     const tint = new THREE.Color(color), rim = makeRim(size, [tint.clone().multiply(new THREE.Color(1, .5, .2)), .5, 1.018]);   // tepi merah tipis (kromosfer)
-    const star = createStar({ THREE, size, color, halo: coronaTexture(color), rim, calm });
+    const star = createStar({ THREE, size, color, halo: coronaTexture(color), rim, calm, globes: twoGlobes });
     // Cahaya terpisah dari grup, supaya tetap menyinari benda lain saat bintangnya
     // disembunyikan di mode fokus.
     const light = new THREE.PointLight(tint.clone().lerp(new THREE.Color(0xffffff), .75), 3.2, 0, 0);
@@ -1028,23 +1061,22 @@ async function start() {
     group.add(star.ball, rim, star.glow);
     return { size, minPx: 9, ball: star.ball, light, star, animate: t => { light.position.copy(group.position); star.animate(t); } };
   }
-  const makeAir = createAir({ THREE, star: starAt });    // atmosfer planet (air-view.js)
+  const makeAir = createAir({ THREE, star: starAt, globes: twoGlobes });    // atmosfer planet (air-view.js)
   // Tepi tipis bintang (kromosfer): cahaya yang memuncak di tepi bola lalu memudar ke luar.
   function makeRim(size, [color, power, thick]) {
-    return new THREE.Mesh(new THREE.SphereGeometry(size * thick, 128, 80), new THREE.ShaderMaterial({
+    return twoGlobes(new THREE.Mesh(undefined, new THREE.ShaderMaterial({
       uniforms: { c: { value: new THREE.Color(color).convertLinearToSRGB() }, k: { value: power }, edge: { value: Math.sqrt(1 - 1 / thick ** 2) } },
       vertexShader: `varying vec3 n, e; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; e = -m.xyz; gl_Position = projectionMatrix * m; }`,
       // edge = kosinus sudut pandang tepat di tepi bola: puncak cahaya ada di sana.
       fragmentShader: `varying vec3 n, e; uniform vec3 c; uniform float k, edge; void main(){ float f = clamp(dot(normalize(n), normalize(e)), 0., 1.);
         gl_FragColor = vec4(c, k * (f < edge ? pow(clamp(f / edge, 0., 1.), 2.2) : pow(clamp((1. - f) / (1. - edge), 0., 1.), 5.))); }`,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), size * thick, 128, 80);
   }
   function makePlanet(group, size, look = {}) {
     const mat = climateView.attach(impactView.surface(new THREE.MeshStandardMaterial({ color: look.map ? 0xffffff : look.tint ?? look.trail ?? 0x9aa0a8, map: look.map?.() ?? null, roughness: .95 })));
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(size, 160, 100), mat), d = mat.userData.detail;
+    const ball = twoGlobes(new THREE.Mesh(undefined, mat), size, 160, 100, look.form), d = mat.userData.detail;
     d.dKind.value = KIND[grainOf(look)];
     if (look.aurora) d.dAurora.value.setRGB(...look.aurora);
-    if (look.form) ball.geometry.scale(...look.form);       // satelit kecil tak beraturan
     group.add(ball);
     const air = look.air && makeAir(size, look.air);
     if (air) group.add(air);
@@ -1173,15 +1205,15 @@ async function start() {
     : looks.has(b.id) ? makeCustom(group, sizeOf(b), looks.get(b.id)) : b.id === 'sun'
     ? makeSun(group, sizeOf(b)) : makePlanet(group, sizeOf(b), PLANET[b.id]);
 
-  // Lepaskan semua memori GPU milik sebuah objek.
-  function disposeObject(root) {
+  // Lepaskan semua memori GPU milik sebuah objek. keep = kode shader-nya dibiarkan terdaftar (lihat warmShaders).
+  function disposeObject(root, keep = false) {
     root.removeFromParent();
     root.traverse(o => {
-      o.geometry?.dispose();
+      for (const g of o.userData.globes ? Object.values(o.userData.globes) : [o.geometry]) g?.dispose();
       for (const m of [o.material].flat()) if (m) {
         for (const v of Object.values(m)) if (v?.isTexture && !v.userData.shared) v.dispose();
         rocks.release(m);              // atlas batuan dilepas bersama pemakai terakhirnya
-        m.dispose();
+        if (!(keep === true && m.isShaderMaterial)) m.dispose();
       }
       if (o.isLight || o.isInstancedMesh) o.dispose();
     });
@@ -1285,7 +1317,7 @@ async function start() {
       if (!makeRoom(bytes)) return console.info(`Anggaran memori GPU penuh: ${file} dilewati`);
       const free = big.book(bytes);    // dipesan sampai texture-nya terdaftar
       let t = null;
-      try { t = await big.load(file, channels, ok, free); } catch (e) { console.warn(e.message); }
+      try { t = await big.load(file, channels, ok, { born: free, late: true }); } catch (e) { console.warn(e.message); }
       free();
       if (!t) { if (ok()) continue; return; }
       if (!ok()) return t.dispose();
@@ -1299,6 +1331,11 @@ async function start() {
       old?.dispose();
     }
   }
+  function cloudSkin(sheet) {
+    const mat = new THREE.MeshStandardMaterial({ alphaMap: sheet, bumpMap: sheet, bumpScale: 2.5, transparent: true, depthWrite: false, roughness: 1 });
+    mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= smoothstep(0., .92, texture2D(alphaMap, vAlphaMapUv).r);'); };
+    return mat;
+  }
   async function refine(id) {
     const v = views.get(id), look = v?.look, skin = skinOf(id);
     if (!look || v.fine || !(look.file || look.near || look.paint)) return;
@@ -1310,22 +1347,24 @@ async function start() {
         for (const w of [1024, look.paint]) {
           const list = await paintSurface(w, look.world, mineStill);
           if (!list || !mineStill()) return;
+          const got = await Promise.all([[0, 1], [1, 2], ...look.bump ? [[2, 1]] : []].map(([i, n]) => big.stream(list[i], n, mineStill)));
+          if (!mineStill() || got.includes(null)) { for (const t of got) t?.dispose(); return; }
           shed(v);
-          wear(v, { map: wrap(list[0], 1), chromaMap: wrap(list[1], 2), bumpMap: look.bump ? wrap(list[2], 1) : null });
+          wear(v, { map: got[0], chromaMap: got[1], bumpMap: got[2] ?? null });
         }
         v.fine = 'done';
         return;
       }
-      const earth = skin === 'earth', [y, c, data, clouds, night] = await Promise.all([skin + '-y.jpg', skin + '-c.jpg', ...earth ? ['earth-detail.jpg', 'earth-clouds.jpg', 'earth-night.jpg'] : look.relief ? [skin + '-height.jpg'] : []].map(loadImage));
-      if (!mineStill()) return;
-      const map = wrap(y, 1), extra = data ? wrap(data, earth ? 2 : 1) : look.self ? map : null;     // Bumi: R relief, G kekasaran
-      wear(v, { map, chromaMap: wrap(c, 2), bumpMap: extra, roughnessMap: earth ? extra : null });
+      const earth = skin === 'earth', files = [[skin + '-y.jpg', 1], [skin + '-c.jpg', 2], ...earth ? [['earth-detail.jpg', 2], ['earth-clouds.jpg', 1], ['earth-night.jpg', 1]] : look.relief ? [[skin + '-height.jpg', 1]] : []];
+      const got = await Promise.all(files.map(([file, n]) => loadMap(file, n, mineStill))), [map, hue, data, clouds, night] = got;
+      if (!mineStill() || got.includes(null)) { for (const t of got) t?.dispose(); if (alive(id, v) && v.fine === mine) v.fine = null; return; }
+      const extra = data ?? (look.self ? map : null);        // Bumi: R relief, G kekasaran
+      wear(v, { map, chromaMap: hue, bumpMap: extra, roughnessMap: earth ? extra : null });
       if (earth) {
-        const sheet = wrap(clouds, 1), mat = new THREE.MeshStandardMaterial({ alphaMap: sheet, bumpMap: sheet, bumpScale: 2.5, transparent: true, depthWrite: false, roughness: 1 });
-        mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= smoothstep(0., .92, texture2D(alphaMap, vAlphaMapUv).r);'); };
         const m = v.ball.material, d = m.userData.detail;
-        m.nightMap = d.nightMap.value = wrap(night, 1); d.dNight.value = 1; d.cloudMap.value = sheet;
-        v.clouds = new THREE.Mesh(new THREE.SphereGeometry(v.base * 1.006, 160, 100), mat);
+        m.nightMap = d.nightMap.value = night; d.dNight.value = 1; d.cloudMap.value = clouds;
+        v.clouds = twoGlobes(new THREE.Mesh(undefined, cloudSkin(clouds)), v.base * 1.006, 160, 100);
+        v.clouds.userData.near(!!v.near);
         v.ball.add(v.clouds);
       }
       v.fine = 'done';
@@ -1449,7 +1488,7 @@ async function start() {
     b.tag.remove();
   }
   function drawBursts() {
-    const w = view.clientWidth, h = view.clientHeight, t = performance.now();
+    const w = screen2.w, h = screen2.h, t = performance.now();
     for (const b of [...bursts]) {
       const age = t - b.t0, k = age / BURST_MS, v = views.get(b.id);
       if (age > LABEL_MS) { endBurst(b); continue; }
@@ -1541,7 +1580,7 @@ async function start() {
       if (f.show.done) { endFire(f); continue; }
       if (f.told) continue;
       // Label: ketinggian dan laju saat ini, di samping kepala fireball.
-      const w = view.clientWidth, h = view.clientHeight;
+      const w = screen2.w, h = screen2.h;
       f.show.group.updateWorldMatrix(true, false);
       vec.copy(f.show.at).applyMatrix4(f.show.group.matrixWorld);
       const hidden = v.shown < .5 || vec.clone().sub(v.group.position).dot(shift.copy(camera.position).sub(vec)) < 0;   // di balik planet
@@ -1904,6 +1943,7 @@ async function start() {
   function resize() {
     const w = view.clientWidth, h = view.clientHeight;
     if (!w || !h) return;
+    screen2.w = w; screen2.h = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -1932,7 +1972,7 @@ async function start() {
   });
   addEventListener('keyup', e => down.delete(e.code));
   addEventListener('blur', () => down.clear());
-  const worldPerPx = () => 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(controls.target) / view.clientHeight;
+  const worldPerPx = () => 2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(controls.target) / screen2.h;
   function steer(ms) {
     const s = Math.min(.05, (ms - steeredAt) / 1000);
     steeredAt = ms;
@@ -2148,7 +2188,7 @@ async function start() {
   // Jaga ukuran minimum di layar, lalu letakkan label dari benda terluar.
   // Label yang bertumpuk dengan label lain disembunyikan.
   function placeViews() {
-    const w = view.clientWidth, h = view.clientHeight, boxes = [];
+    const w = screen2.w, h = screen2.h, boxes = [];
     let wanted = null;
     const list = [...views.values()].sort((a, b) => !!a.host - !!b.host || !!a.trail - !!b.trail || b.group.position.length() - a.group.position.length());
     for (const v of list) {
@@ -2162,6 +2202,7 @@ async function start() {
       const x = (vec.x + 1) * w / 2, cy = (1 - vec.y) * h / 2, px = full * grow * shown * perUnit, y = cy + px * Math.max(...v.shape?.scale.toArray() ?? [1]) + 4;
       v.screen = { x, y: cy, r: px, depth, near: px * depth / Math.max(1e-9, v.group.position.distanceTo(camera.position)) };
       v.shown = shown;
+      comeNear(v, px > (v.near ? .8 : 1) * NEAR_PX);
       v.group.visible = shown > .004 && !(parent && Math.hypot(parent.x - x, parent.y - cy) < parent.r + px + 1 && parent.near < 14);
       if (!v.group.visible) { v.screen.depth = -1; if (v.tag) v.tag.style.visibility = 'hidden'; continue; }
       if (px > (v.host ? 7 : 45) && v.look && !v.fine) wanted = v;    // didekati secara manual
@@ -2350,7 +2391,7 @@ async function start() {
 
   const toScreen = p => {
     toScene(p, vec).project(camera);
-    return [(vec.x + 1) * view.clientWidth / 2, (1 - vec.y) * view.clientHeight / 2];
+    return [(vec.x + 1) * screen2.w / 2, (1 - vec.y) * screen2.h / 2];
   };
   function drawAim() {
     const { from, near } = aim, body = aimBody(), speed = v => Units.speed(v, unit.length, 3);
@@ -2369,9 +2410,9 @@ async function start() {
       const v = Math.hypot(...body.vel), c = circleSpeed(from, body.mass);
       box.innerText = (v ? speed(v) : 'Diam') + (aim.hit ? `, akan menabrak ${aim.hit}` : '') + (c ? `\nmelingkar: ${speed(c)}` : '');
     }
-    const x = Math.max(8, Math.min(x1 + 14, view.clientWidth - box.offsetWidth - 8));
+    const x = Math.max(8, Math.min(x1 + 14, screen2.w - box.offsetWidth - 8));
     const y = y2 < y1 ? y1 + 14 : y1 - box.offsetHeight - 14;   // di sisi berlawanan dari panah
-    box.style.transform = `translate(${x}px, ${Math.max(8, Math.min(y, view.clientHeight - box.offsetHeight - 8))}px)`;
+    box.style.transform = `translate(${x}px, ${Math.max(8, Math.min(y, screen2.h - box.offsetHeight - 8))}px)`;
   }
 
   function cancelAim() {
@@ -3134,6 +3175,7 @@ async function start() {
       if (!v.air && r.pressure > .01 && c.s.kind !== 'gas') {    // udara baru: tambahkan pendar tepi tipis
         v.air = makeAir(v.base, [0x9fbfe6, .9, 1.03]);
         (v.shape ?? v.group).add(v.air);
+        v.air.userData.near(!!v.near);
       }
       climateView.draw(v, c.s, r, wind);
       c.drawn = ms; c.stale = false; c.clouds = v.clouds;
@@ -3451,7 +3493,7 @@ async function start() {
     return p && { id, v, far: p.distanceTo(camera.position), point: p, local: null, at: v.group.position.clone(), ray: ray.ray.direction.clone() };
   }
   function castLaser({ x, y, touch }) {
-    const w = view.clientWidth, h = view.clientHeight;
+    const w = screen2.w, h = screen2.h;
     ray.setFromCamera(ndc.set(x / w * 2 - 1, 1 - y / h * 2), camera);
     let best = null, near = null, slack = touch ? 20 : 10;
     for (const [id, v] of views) {
@@ -3590,7 +3632,7 @@ async function start() {
     if (h?.id !== was) { if (laser.sum) { finishShot(laser.sum); laser.sum = null; } autoPower(); showRate(); }
     if (!h) {                          // meleset: sinarnya lewat begitu saja
       if (laser.tag) laser.tag.style.visibility = 'hidden';
-      ray.setFromCamera(ndc.set(laser.down.x / view.clientWidth * 2 - 1, 1 - laser.down.y / view.clientHeight * 2), camera);
+      ray.setFromCamera(ndc.set(laser.down.x / screen2.w * 2 - 1, 1 - laser.down.y / screen2.h * 2), camera);
       return laser.show.draw({ point: ray.ray.at(controls.getDistance(), vec).clone(), mode: laser.mode }, seconds, renderer);
     }
     if (targetOf(h.id).compact) {      // sinarnya tertelan, atau terlalu lemah untuk bintang neutron
@@ -3598,7 +3640,7 @@ async function start() {
       if (!laser.tag) { laser.tag = Object.assign(document.createElement('span'), { className: 'tag fly' }); $('tags').append(laser.tag); }
       laser.tag.textContent = Compact.isHole(targetOf(h.id)) ? 'Sinar laser tertelan lubang hitam' : 'Laser tidak berpengaruh pada bintang neutron';
       laser.tag.style.visibility = 'visible';
-      laser.tag.style.transform = `translate(${Math.min(laser.down.x + 18, view.clientWidth - laser.tag.offsetWidth - 8)}px, ${Math.max(8, laser.down.y - 34)}px)`;
+      laser.tag.style.transform = `translate(${Math.min(laser.down.x + 18, screen2.w - laser.tag.offsetWidth - 8)}px, ${Math.max(8, laser.down.y - 34)}px)`;
       return;
     }
     const b = targetOf(h.id), normal = h.point.clone().sub(h.v.group.position).normalize();
@@ -3635,9 +3677,9 @@ async function start() {
       : laser.mode === 'heat' ? `${sum.name}: ${T}${got.burn && got.burn.heat >= Laser.MATTER[Laser.kindOf(targetOf(h.id))].hold ? ', ditahan di titik didih' : ''}`
       : `${sum.name}: ${T}, terkikis ${inMass(sum.lost)}`;
     vec.copy(h.point).project(camera);
-    const w = view.clientWidth, x = Math.min((vec.x + 1) * w / 2 + 18, w - laser.tag.offsetWidth - 8);
+    const w = screen2.w, x = Math.min((vec.x + 1) * w / 2 + 18, w - laser.tag.offsetWidth - 8);
     laser.tag.style.visibility = 'visible';
-    laser.tag.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, (1 - vec.y) * view.clientHeight / 2 - 34)}px)`;
+    laser.tag.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, (1 - vec.y) * screen2.h / 2 - 34)}px)`;
   }
   function burnText(b) {
     if (!b.burns?.length) return [];
@@ -3676,7 +3718,7 @@ async function start() {
         toScene(data.subarray(3 * i, 3 * i + 3), dir);
         const px = pixels(i, dir.length() / AU);
         if (!(s?.depth > 0) || !(px >= 3)) continue;
-        const unit = 2 * Math.tan(camera.fov * Math.PI / 360) * s.depth / view.clientHeight;
+        const unit = 2 * Math.tan(camera.fov * Math.PI / 360) * s.depth / screen2.h;
         const tip = Math.min(11, px * .6);
         turn.setFromUnitVectors(UP, dir.normalize());
         foot.copy(v.group.position).addScaledVector(dir, s.r * unit);   // mulai dari permukaan
@@ -3783,8 +3825,8 @@ async function start() {
       toScene(e.pos, vec).applyMatrix4(camera.matrixWorldInverse);
       const shown = vec.z < 0;
       vec.applyMatrix4(camera.projectionMatrix);
-      const w = view.clientWidth, x = (vec.x + 1) * w / 2, y = (1 - vec.y) * view.clientHeight / 2, wide = el.lastChild.offsetWidth;
-      el.style.visibility = shown && x > 0 && x < w && y > 0 && y < view.clientHeight ? 'visible' : 'hidden';
+      const w = screen2.w, x = (vec.x + 1) * w / 2, y = (1 - vec.y) * screen2.h / 2, wide = el.lastChild.offsetWidth;
+      el.style.visibility = shown && x > 0 && x < w && y > 0 && y < screen2.h ? 'visible' : 'hidden';
       el.style.transform = `translate(${x}px, ${y}px)`;
       const left = x + 14 + wide > w - 8 ? Math.max(8 - x, -14 - wide) : 14;
       el.lastChild.style.transform = `translate(${left}px, ${-34 - 28 * i}px)`;
@@ -3947,7 +3989,7 @@ async function start() {
     attr.needsUpdate = true;
     // Bola digambar jauh lebih besar dari aslinya dan bisa menutupi L1 dan L2.
     // Penandanya lalu digeser ke tepi bola dan digambar kosong.
-    const w = view.clientWidth, h = view.clientHeight, S = light.screen, A = heavy.screen;
+    const w = screen2.w, h = screen2.h, S = light.screen, A = heavy.screen;
     L_NAMES.forEach((k, n) => {
       const el = els[n], p = L.points[k];
       if (!p) { el.style.visibility = 'hidden'; return; }
@@ -3978,6 +4020,7 @@ async function start() {
   // induk satelit). Diperbarui tiap frame, satu draw call untuk semuanya.
   const ORBIT_STEPS = 192, ORBITS_MAX = 80;
   let orbitLines = null;
+  const COS = Float64Array.from({ length: ORBIT_STEPS + 1 }, (_, s) => Math.cos(2 * Math.PI * s / ORBIT_STEPS)), SIN = Float64Array.from({ length: ORBIT_STEPS + 1 }, (_, s) => Math.sin(2 * Math.PI * s / ORBIT_STEPS));
   function setOrbits(on) {
     if (on && !orbitLines) {
       const geo = new THREE.BufferGeometry(), size = 2 * ORBIT_STEPS * ORBITS_MAX;
@@ -4002,14 +4045,16 @@ async function start() {
       if (!o) return;
       // Warna menurut laju atau percepatan berubah sepanjang elips: paling cepat di titik terdekat.
       const along = painting && o.e < 1 && { speed: r => Math.sqrt(Math.max(0, mu * (2 / r - 1 / Math.hypot(...o.A)))), pull: r => mu / (r * r) }[painting];
-      const put = () => {
-        if (along) tint = scaleColor(along(Math.hypot(...point)), lineTint); vec.toArray(position.array, 3 * n); color.array.set([tint.r, tint.g, tint.b, alpha], 4 * n++); };
+      const P = position.array, C = color.array, { A, B: Q, e, E } = o, ce = Math.cos(E), se = Math.sin(E);
+      const put = () => { P[3 * n] = vec.x; P[3 * n + 1] = vec.y; P[3 * n + 2] = vec.z; C[4 * n] = tint.r; C[4 * n + 1] = tint.g; C[4 * n + 2] = tint.b; C[4 * n + 3] = alpha; n++; };
       for (let s = 0; s <= ORBIT_STEPS; s++) {
-        const E = o.E + 2 * Math.PI * s / ORBIT_STEPS, x = Math.cos(E) - o.e, y = Math.sin(E);
-        for (let k = 0; k < 3; k++) point[k] = o.A[k] * x + o.B[k] * y;
+        const x = ce * COS[s] - se * SIN[s] - e, y = se * COS[s] + ce * SIN[s];
+        for (let k = 0; k < 3; k++) point[k] = A[k] * x + Q[k] * y;
         toScene(point, vec);
-        if (host) vec.multiplyScalar(moonStretch(host, Math.hypot(...point)) / AU);
+        const r = host || along ? Math.hypot(point[0], point[1], point[2]) : 0;
+        if (host) vec.multiplyScalar(moonStretch(host, r) / AU);
         vec.add(center).sub(base);
+        if (along) tint = scaleColor(along(r), lineTint);
         if (s) put();
         if (s < ORBIT_STEPS) put();
       }
@@ -4102,15 +4147,59 @@ async function start() {
   // konteks WebGL, geometry, atau texture tambahan.
   const lens2 = new THREE.PerspectiveCamera(28, 2.5, .1, 100), shotFrom = new THREE.Vector3();
   let shotAt = 0, shotOf = null;
+  const shotBox = { w: 0, h: 0 };
+  new ResizeObserver(() => { shotBox.w = $('shot').offsetWidth; shotBox.h = $('shot').offsetHeight; }).observe($('shot'));
+  // Gambarnya dibaca dari GPU tanpa menunggu: hanya petak w x h yang disalin ke buffer, lalu diambil
+  // satu-dua frame kemudian. Menyalin lewat drawImage memaksa CPU menunggu seluruh layar selesai.
+  const copies = [];
+  let shotFb = null, shotRb = null, shotW = 0, shotH = 0;
+  function copyShot(el, w, h) {
+    const gl = renderer.getContext();
+    for (let i = copies.length; i--;) if (copies[i].el === el) dropCopy(copies.splice(i, 1)[0]);
+    if (!shotFb || !gl.isFramebuffer(shotFb)) { shotFb = gl.createFramebuffer(); shotRb = gl.createRenderbuffer(); shotW = 0; }
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, shotFb);
+    if (shotW < w || shotH < h) {
+      shotW = Math.max(shotW, w); shotH = Math.max(shotH, h);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, shotRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, shotW, shotH);
+      gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, shotRb); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, shotFb);
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4 * w * h, gl.STREAM_READ);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    copies.push({ el, w, h, buffer, sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) });
+    gl.flush();
+  }
+  function dropCopy(c) { const gl = renderer.getContext(); gl.deleteSync(c.sync); gl.deleteBuffer(c.buffer); }
+  function collectShots() {
+    const gl = renderer.getContext();
+    while (copies.length) {
+      const c = copies[0], state = gl.clientWaitSync(c.sync, 0, 0);
+      if (state === gl.TIMEOUT_EXPIRED) return;
+      copies.shift();
+      if (state !== gl.WAIT_FAILED && c.el.width === c.w && c.el.height === c.h) {
+        const image = new ImageData(c.w, c.h), row = 4 * c.w, px = new Uint8Array(image.data.buffer), raw = new Uint8Array(row * c.h);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, c.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, raw); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        for (let y = 0; y < c.h; y++) px.set(raw.subarray((c.h - 1 - y) * row, (c.h - y) * row), y * row);
+        for (let i = 3; i < px.length; i += 4) px[i] = 255;
+        c.el.getContext('2d').putImageData(image, 0, 0);
+      }
+      dropCopy(c);
+    }
+  }
   function drawShot(ms) {
     const el = $('shot');
-    if (!views.has(selected) || !el.offsetWidth || ms - shotAt < 100 && shotOf === selected || flight && ms - shotAt < 250) return;
+    collectShots();
+    if (!views.has(selected) || !shotBox.w || ms - shotAt < 100 && shotOf === selected || flight && ms - shotAt < 250) return;
     shotAt = ms; shotOf = selected;
     shoot(selected, el);
   }
   // Gambar satu benda ke kanvas `el`. Mengembalikan setengah tinggi gambar dalam radius benda itu.
   function shoot(id, el) {
-    const v = views.get(id), main = renderer.domElement, q = renderer.getPixelRatio(), w = Math.min(main.width, Math.round((el.side ?? el.offsetWidth) * q)), h = Math.min(main.height, Math.round((el.side ?? el.offsetHeight) * q)), g = el.getContext('2d');
+    const v = views.get(id), main = renderer.domElement, q = renderer.getPixelRatio(), w = Math.min(main.width, Math.round((el.side ?? shotBox.w) * q)), h = Math.min(main.height, Math.round((el.side ?? shotBox.h) * q)), g = el.getContext('2d');
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     if (v.hole || v.rock) {              // tanpa mesh sendiri
       g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, w, h);
@@ -4122,6 +4211,8 @@ async function start() {
     for (const o of off) o.visible = false;
     v.group.visible = true;
     if (tiny) v.group.scale.setScalar(1);
+    const close = !!v.near;
+    comeNear(v, h > 2 * NEAR_PX);
     const span = v.pulsar ? 5 : v.ring ? 1.45 : v.ball ? 1.25 : 5, r = v.base * v.group.scale.x * span;
     shotFrom.copy(starAt.value).sub(v.group.position);
     if (v.light || shotFrom.length() < 1e-3) shotFrom.set(0, 0, 1);
@@ -4134,8 +4225,9 @@ async function start() {
     lens2.lookAt(v.group.position);
     renderer.setViewport(0, 0, w / q, h / q); renderer.setScissor(0, 0, w / q, h / q); renderer.setScissorTest(true);
     renderer.render(scene, lens2);
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, view.clientWidth, view.clientHeight);
-    g.drawImage(main, 0, main.height - h, w, h, 0, 0, w, h);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, screen2.w, screen2.h);
+    copyShot(el, w, h);
+    comeNear(v, close);
     for (const o of off) o.visible = true;
     v.group.visible = shown;
     if (tiny) v.group.scale.setScalar(scale);
@@ -4195,7 +4287,7 @@ async function start() {
     if (!beltMesh.visible) return;
     const n = beltMesh.count = sim.belt.count, out = beltMesh.instanceMatrix.array, e = camera.matrixWorldInverse.elements;
     sim.belt.positionsAt(sim, now, beltAt);
-    const pixel = 2 * Math.tan(camera.fov * Math.PI / 360) / view.clientHeight;
+    const pixel = 2 * Math.tan(camera.fov * Math.PI / 360) / screen2.h;
     for (let i = 0; i < n; i++) {
       const x = beltAt[3 * i] * AU, y = beltAt[3 * i + 2] * AU, z = -beltAt[3 * i + 1] * AU, m = beltTurn[i], o = 16 * i;
       const depth = -(e[2] * x + e[6] * y + e[10] * z + e[14]), grow = Math.max(1, .75 * pixel * depth / .05);  // jangan lebih kecil dari ~1 piksel
@@ -4224,7 +4316,7 @@ async function start() {
   }
   function renderScene() {
     const holes = sim.bodies.filter(b => Compact.isHole(b) && views.get(b.id).shown > .01);
-    if (lens && !sim.bodies.some(Compact.isHole)) { lens.dispose(); lens = null; setSharpness(sharpest()); slow = 0; pace = 1000 / 60; }   // lepas texture layar dan langit
+    if (lens && !sim.bodies.some(Compact.isHole)) { lens.dispose(); lens = null; }   // lepas texture layar dan langit
     if (holes.length) lens ??= createLens({ THREE, renderer, scene, sky });
     const list = holes.map(b => { const v = views.get(b.id); return { at: v.group.position, rs: v.base * v.group.scale.x / 2.598, axis: toScene(b.compact.axis, holeAxis).clone().normalize(), disk: v.gas > .01 ? v.gas : 0 }; });
     if (!list.length || !lens.render(camera, list, gasTurn)) renderer.render(scene, camera);
@@ -4532,7 +4624,7 @@ async function start() {
       const o = { at: v.group.position, r: v.base * v.group.scale.x, star: v.star };
       if (!v.star) { if (!v.rock && !v.hole) others.push(o); continue; }
       const m = v.screen.r;
-      if (Math.abs(v.screen.x - view.clientWidth / 2) > view.clientWidth / 2 + 3 * m || Math.abs(v.screen.y - view.clientHeight / 2) > view.clientHeight / 2 + 3 * m) continue;
+      if (Math.abs(v.screen.x - screen2.w / 2) > screen2.w / 2 + 3 * m || Math.abs(v.screen.y - screen2.h / 2) > screen2.h / 2 + 3 * m) continue;
       lights.push(o); most = Math.max(most, m);
       // Bintang di belakang lubang hitam tampak di tempat lain karena lensanya, jadi bloom-nya dipudarkan.
       for (const h of holes) if (h.screen.depth > 0 && h.screen.depth < v.screen.depth) keep = Math.min(keep, ease(Math.min(1, Math.max(0, (Math.hypot(h.screen.x - v.screen.x, h.screen.y - v.screen.y) / Math.max(1, h.screen.r) - 2) / 6))));
@@ -4541,7 +4633,7 @@ async function start() {
     if (!lights.length) return;
     bloom ??= bloom === undefined ? createBloom({ THREE, renderer, scene, hdr }) : null;
     // Seperti mata: bintang yang memenuhi layar tidak boleh menyilaukan permukaannya sendiri.
-    bloom?.render(camera, lights, others, .55 * keep / (1 + (4.5 * most / view.clientHeight) ** 1.5));
+    bloom?.render(camera, lights, others, .55 * keep / (1 + (4.5 * most / screen2.h) ** 1.5));
   }
 
   // ---------- Generator: pilihan dan panelnya ----------
@@ -4753,7 +4845,7 @@ async function start() {
     const put = (p, v) => v.set(p[0], p[2], -p[1]).multiplyScalar(c.scale), { a, b } = c;
     put(between(a.starPos, a.starVel, b.starPos, b.starVel, s, span), c.sun.group.position);
     c.sun.animate(performance.now() / 1000);
-    const w = view.clientWidth, h = view.clientHeight, live = new Set();
+    const w = screen2.w, h = screen2.h, live = new Set();
     for (const p of b.planets) {
       const old = a.planets.find(x => x.id === p.id) ?? p, far = camera.position.length();
       live.add(p.id);
@@ -5315,7 +5407,7 @@ async function start() {
   function drawRings() {
     if (!sim.rings.length && !ringsView.size) return;
     const lamp = sim.bodies[lampIndex()];
-    ringsView.draw({ sim, now, scene, camera, height: view.clientHeight, dpr: renderer.getPixelRatio(), dark: !lamp || lamp.dark || !views.get(lamp.id)?.light,
+    ringsView.draw({ sim, now, scene, camera, height: screen2.h, dpr: renderer.getPixelRatio(), dark: !lamp || lamp.dark || !views.get(lamp.id)?.light,
       lookup: id => { const v = views.get(id), b = targetOf(id); return v && b && { at: v.group.position, size: v.base * v.group.scale.x, radius: b.radius, shown: v.shown }; } });
   }
   function showRing() {
@@ -5329,7 +5421,7 @@ async function start() {
     $('ring-drop').disabled = !sim.rings.some(r => r.host === b.id);
     $('ring-make').disabled = sim.rings.length >= RINGS_MAX;
   }
-  function makeRing(id = selected, more = {}) {
+  function castRing(id = selected, more = {}) {
     const b = targetOf(id), a = +$('ring-in').value;
     if (!b || sim.rings.length >= RINGS_MAX) return;
     checkpoint(`cincin ${b.name}`);
@@ -5338,7 +5430,7 @@ async function start() {
     say(`${b.name} kini punya cincin.`);
   }
   for (const k of ['ring-shape', 'ring-stuff', 'ring-in', 'ring-out']) $(k).oninput = showRing;
-  $('ring-make').onclick = () => makeRing();
+  $('ring-make').onclick = () => castRing();
   $('ring-drop').onclick = () => { checkpoint('hapus cincin'); sim.rings = sim.rings.filter(r => r.host !== selected); showRing(); };
 
   // ---------- Ledakkan ----------
@@ -5417,6 +5509,7 @@ async function start() {
   $('open-chart').onclick = () => setChart(true);
   $('chart-shut').onclick = () => { setChart(false); $('a-chart').focus(); };
   function drawChart(ms) {
+    collectShots();
     // Satu potret per frame, dari yang paling lama tidak diperbarui.
     let next = null, oldest = ms - 1500;
     for (const id of shots.keys()) if (!views.has(id)) shots.delete(id);
@@ -5572,31 +5665,84 @@ async function start() {
   }
 
   let last = 0, lastText = 0;
-  // Ukur FPS; bila terus di bawah ~48, turunkan resolusi gambar bertahap.
-  // Fisika tidak pernah dikurangi.
-  let pace = 1000 / 60, slow = 0, lastFps = 0;
-  function setSharpness(ratio) {
-    renderer.setPixelRatio(ratio);
-    for (const p of sky.children) p.material.size = p.userData.size * ratio;   // bintang tetap sebesar semula
-  }
+  // Hanya mengukur FPS. Resolusi gambar tidak pernah diturunkan.
+  let pace = 1000 / 60, lastFps = 0;
   function watchPace(delta, ms) {
     if (delta <= 0 || delta > 250) return;       // tab baru aktif lagi
     pace += (delta - pace) * .05;
-    slow = pace > 21 ? slow + 1 : 0;
-    if (slow > 60 && renderer.getPixelRatio() > 1) {
-      setSharpness(Math.max(1, renderer.getPixelRatio() - .25));
-      slow = 0;
-    }
     if (ms - lastFps > 500) { lastFps = ms; $('fps').textContent = Math.round(1000 / pace); }
+  }
+
+  // ---------- Shader disiapkan lebih dulu ----------
+  // Menyusun shader di tengah permainan membekukan gambar. Karena itu (1) program yang sudah jadi
+  // tidak pernah dibuang, jadi ganti skenario tidak menyusunnya lagi, dan (2) yang akan dibutuhkan
+  // (Bumi rinci, ledakan, lubang hitam, jumlah bintang lain) disusun driver di latar belakang.
+  const keptPrograms = new WeakSet();
+  let programCount = 0;
+  function keepPrograms() {
+    const list = renderer.info.programs;
+    if (list.length === programCount) return;
+    for (const p of list) if (!keptPrograms.has(p)) { keptPrograms.add(p); p.usedTimes++; }
+    programCount = list.length;
+  }
+  const dot = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+  dot.needsUpdate = true; dot.userData.shared = true;
+  // Susun shader semua benda di `list` untuk sekian bintang. hdr = sebagai sumber cahaya bloom.
+  // Hanya untuk contoh yang tidak pernah digambar: material yang tampak akan ikut memakai lampu tiruan ini.
+  async function prepare(list, stars, hdr) {
+    const rig = new THREE.Scene(), small = hdr ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null;
+    if (stars >= 0) rig.add(new THREE.AmbientLight(), new THREE.DirectionalLight(), ...Array.from({ length: stars }, () => new THREE.PointLight()));      // -1 = garis bantu saat ada lubang hitam: tanpa lampu sama sekali
+    for (const o of list) {
+      if (guard.lost) break;
+      renderer.setRenderTarget(small);
+      const wait = renderer.compileAsync(o, camera, rig);
+      renderer.setRenderTarget(null);
+      keepPrograms();
+      await wait;
+      if (started) await new Promise(ok => setTimeout(ok, 30));
+    }
+    small?.dispose();
+  }
+  let started = false;
+  function samples() {                 // satu contoh dari tiap jenis benda
+    const list = [], glows = [], marks = [], add = f => { const g = new THREE.Group(); f(g); list.push(g); return g; };
+    for (const maps of [{}, { map: dot }, { map: dot, bumpMap: dot }, { map: dot, bumpMap: dot, roughnessMap: dot }]) add(g => Object.assign(makePlanet(g, 1, { air: [0xffffff, 1, 1.03] }).ball.material, maps));
+    glows.push(add(g => makeSun(g, 1).light.removeFromParent()));
+    add(g => g.add(new THREE.Mesh(undefined, cloudSkin(dot))));
+    marks.push(add(g => g.add(new Trail(0xffffff).line)));
+    glows.push(add(g => g.add(makeStars(1, 1), createSky({ THREE }).dome)));
+    add(g => g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, alphaTest: .02 }))));      // halo bintang di dekat lubang hitam
+    add(g => g.add(makeRing(1, false)));
+    add(g => makeComet(g, 1));
+    add(g => makeCustom(g, 1, { kind: 'asteroid', color: 0x999999 }));
+    add(g => { const m = rocks.tiles(new THREE.InstancedMesh(rockGeometry(1, 3, 7, 5), rocks.wear(new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true })), 1), 1); m.setColorAt(0, new THREE.Color()); g.add(m); });
+    add(g => { const p = createPulsar({ THREE, size: 1, halo: dot }); g.add(p.ball, p.glow); });
+    marks.push(add(g => { const s = makeSlot(); impactView.burst(s.group); g.add(s.group); }));
+    for (const kind of ['core', 'planetary']) glows.push(add(g => { g.add(createNova({ THREE, kind, start: 1, reach: 2, calm, flash: hdr }).group); g.traverse(o => { if (o.isLight) o.visible = false; }); }));
+    return { list, glows, marks };
+  }
+  async function warmShaders(first) {
+    const { list, glows, marks } = samples();
+    try {
+      if (first) {                     // sebelum gambar pertama: yang tampak di Tata Surya
+        await renderer.compileAsync(scene, camera); await prepare(list.slice(0, 5), 1); await prepare(glows.slice(0, 1), 1, true); await bloom?.warm();
+        return;
+      }
+      for (const stars of [1, 0, 2]) { await prepare(list, stars); await prepare(glows, stars, true); }
+      await prepare(marks, -1); await prepare(glows, -1, true);
+      const spare = createLens({ THREE, renderer, scene, sky }), wait = spare.warm(camera);
+      keepPrograms(); await wait; spare.dispose(true);
+    } catch (e) { console.warn('Shader tidak sempat disiapkan', e); }
+    finally { for (const o of list) disposeObject(o, true); }       // program shader ikut hilang bila tidak ada lagi material yang memakai kodenya, jadi satu contoh dibiarkan
   }
 
   // Selama laci generator terbuka, pusat pandang naik ke bagian layar yang masih terlihat.
   let raised = 0;
   function liftView() {
-    const h = view.clientHeight, box = $('s-sim'), to = preset.gen && sheet === 'sim' && box.offsetHeight < h * .75 ? Math.round(box.offsetHeight / 2) : 0;
-    if (raised === to && (!to || camera.view?.fullHeight === h && camera.view.fullWidth === view.clientWidth)) return;
+    const h = screen2.h, box = $('s-sim'), to = preset.gen && sheet === 'sim' && box.offsetHeight < h * .75 ? Math.round(box.offsetHeight / 2) : 0;
+    if (raised === to && (!to || camera.view?.fullHeight === h && camera.view.fullWidth === screen2.w)) return;
     raised = Math.abs(to - raised) < 1.5 ? to : raised + (to - raised) * .14;
-    if (raised) camera.setViewOffset(view.clientWidth, h, 0, raised, view.clientWidth, h); else camera.clearViewOffset();
+    if (raised) camera.setViewOffset(screen2.w, h, 0, raised, screen2.w, h); else camera.clearViewOffset();
   }
   // Fallback darurat (guard-view.js): simulasi dijeda selama WebGL context hilang, lalu semua
   // isi GPU disusun ulang. Shader yang gagal diganti material polos.
@@ -5605,7 +5751,7 @@ async function start() {
     onRestored() {
       $('msg').hidden = true;
       big.drop();
-      galaxy.dome.material.map?.dispose(); galaxy.dome.material.map = null; loadSky();
+      galaxy.dome.material.map?.dispose(); galaxy.dome.material.map = null; loadSky(); rocks.reload();
       for (const [id, v] of views) if (v.fine === 'done') { coarsen(id); refine(id); }     // lukisan 4K tidak disimpan di memori, jadi dibuat lagi
     },
     onPlain() {
@@ -5622,10 +5768,11 @@ async function start() {
     last = ms;
     if (!cloud && playing && !aim && !moving && s > 0) { update(s); runAging(s); runSpinTest(s); }
     if (!cloud && ms - signedAt > 500) { signedAt = ms; findSigns(); }
-    if (cloud) { if (ms - lastText > 80) { lastText = ms; showNumbers(); } drawCloud(ms, playing ? s : 0); if (posing) takePhoto(); return guard.check(); }
+    if (cloud) { if (ms - lastText > 80) { lastText = ms; showNumbers(); } drawCloud(ms, playing ? s : 0); if (posing) takePhoto(); keepPrograms(); return guard.check(); }
     if (ms - lastText > 80) { lastText = ms; showNumbers(); refreshInspector(); subSteps = 0; }
     draw(ms);
     guard.check();
+    keepPrograms();
     guides.tick();
   }
 
@@ -5672,12 +5819,16 @@ async function start() {
   setGrid(grid0 === 'on');
   setZone(zone0 === 'on');
   for (const el of document.querySelectorAll('.dock :disabled, #step, #reset')) el.disabled = false;
+  bloom = createBloom({ THREE, renderer, scene, hdr });
+  await Promise.race([warmShaders(true), new Promise(ok => setTimeout(ok, 8000))]);      // tanpa ini gambar pertama membeku
+  started = true;
   $('msg').hidden = true;
   renderer.setAnimationLoop(frame);
+  setTimeout(warmShaders, 1500, false);
 
   // Untuk eksperimen dari konsol browser.
   lockDock();
-  window.sandbox = { sim, views, blowUp, makeRing, setGain, reverseTime, setTimer, setChart, get chart() { return chart; }, chartView, paintBy, rollPlanet, setSurface, get surface() { return surface; }, exportState, importState, locker, guides, hideUi, photo, when, spawnBody, present, restore, renderer, ringsView, setPlaying, setRate, select, focusOn, big, galaxy, sharp, enlarge, sharpen, get lens() { return lens; }, rocks, bursts, idle, guard, refine, coarsen, startBurst, get swarm() { return swarm; }, get beltMesh() { return beltMesh; }, bodiesChanged, looks, setContact, centerOf, pathOf, get cloud() { return cloud; }, get preset() { return preset; }, gen, makeSystem, startCloud, stopCloud, drawCloud, setCloudRate, keepDisk, enter, openSheet, setTool, setPlacing, setGrid, setZone, setOrbits, zones, itemBody, hostNear, checkpoint, undo, setHand, setFrozen, dropRogue, toggleSpinTest, setSpacetime, setStuff, signs, lags, history, findSigns, get hand() { return hand; }, get spinTest() { return spinTest; }, CATALOG, get sheet() { return sheet; }, get selected() { return selected; }, refreshInspector, runAging, rebirth, starOf, detonate, fireStar: (id, s) => views.get(id).star.fire(s), setAging, evolveTo, explode, novae, get bloom() { return bloom; }, get aging() { return aging; }, steer, approach, resetBody, openPage, setSliding, report: id => reportOf(targetOf(id), climates.get(id)), get page() { return page; }, get loose() { return loose; }, get roamed() { return roamed; }, climates, matterOf, setTilt, setPressure, balance, showClimate, get lens() { return lens; }, laser, setLaser, castLaser, stopLaser, laserPace, get rate() { return rate; }, get energyError() { return maxErr; }, fires, planMeteor, dropMeteor, setDrag, impactView, focusOn, unfocus, sky, sharpen, get focus() { return focus; }, get flight() { return flight; }, get iso() { return iso; }, setUnits, buildBelt, belt, openDrawer, showExtent, controls, spawnMode: setSpawning, setImpacts, setPlaying, setFollow, sim, renderer, camera, update, setRate, draw, reset, syncViews, showNumbers, spawnBody, select, views, scene, bursts, VECTORS, choosePreset, watchPace, setForecast, setCohesion, setTides, setLagrange, locked, get forecast() { return forecast; }, get now() { return now; } };
+  window.sandbox = { sim, views, blowUp, makeRing: castRing, setGain, reverseTime, setTimer, setChart, get chart() { return chart; }, chartView, paintBy, rollPlanet, setSurface, get surface() { return surface; }, exportState, importState, locker, guides, hideUi, photo, when, spawnBody, present, restore, renderer, ringsView, setPlaying, setRate, select, focusOn, big, galaxy, sharp, enlarge, sharpen, get lens() { return lens; }, rocks, bursts, idle, guard, refine, coarsen, startBurst, get swarm() { return swarm; }, get beltMesh() { return beltMesh; }, bodiesChanged, looks, setContact, centerOf, pathOf, get cloud() { return cloud; }, get preset() { return preset; }, gen, makeSystem, startCloud, stopCloud, drawCloud, setCloudRate, keepDisk, enter, openSheet, setTool, setPlacing, setGrid, setZone, setOrbits, zones, itemBody, hostNear, checkpoint, undo, setHand, setFrozen, dropRogue, toggleSpinTest, setSpacetime, setStuff, signs, lags, history, findSigns, get hand() { return hand; }, get spinTest() { return spinTest; }, CATALOG, get sheet() { return sheet; }, get selected() { return selected; }, refreshInspector, runAging, rebirth, starOf, detonate, fireStar: (id, s) => views.get(id).star.fire(s), setAging, evolveTo, explode, novae, get bloom() { return bloom; }, get aging() { return aging; }, steer, approach, resetBody, openPage, setSliding, report: id => reportOf(targetOf(id), climates.get(id)), get page() { return page; }, get loose() { return loose; }, get roamed() { return roamed; }, climates, matterOf, setTilt, setPressure, balance, showClimate, get lens() { return lens; }, laser, setLaser, castLaser, stopLaser, laserPace, get rate() { return rate; }, get energyError() { return maxErr; }, fires, planMeteor, dropMeteor, setDrag, impactView, focusOn, unfocus, sky, sharpen, get focus() { return focus; }, get flight() { return flight; }, get iso() { return iso; }, setUnits, buildBelt, belt, openDrawer, showExtent, controls, spawnMode: setSpawning, setImpacts, setPlaying, setFollow, sim, renderer, camera, update, setRate, draw, reset, syncViews, showNumbers, spawnBody, select, views, scene, bursts, VECTORS, choosePreset, watchPace, setForecast, setCohesion, setTides, setLagrange, locked, get forecast() { return forecast; }, get now() { return now; } };
 }
 
 start().catch(err => {
